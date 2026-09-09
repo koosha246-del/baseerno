@@ -90,10 +90,18 @@ export async function getRedisClient(): Promise<RedisClient | null> {
       },
     }) ;
     client.on("error", (err: unknown) => {
-      console.error(
-        "[redis] Connection error:",
-        err instanceof Error ? err.message : String(err),
-      );
+      // Log once per cooldown window instead of on every retry tick.
+      // Without this, a local dev machine without Redis prints the same
+      // ECONNREFUSED error dozens of times per page (the client emits
+      // `error` for each reconnect attempt) and drowns real signals.
+      const now = Date.now();
+      if (now - lastFailedAt > RECONNECT_COOLDOWN) {
+        lastFailedAt = now;
+        console.warn(
+          "[redis] Connection error (will keep retrying quietly):",
+          err instanceof Error ? err.message : String(err),
+        );
+      }
     });
 
     await client.connect();

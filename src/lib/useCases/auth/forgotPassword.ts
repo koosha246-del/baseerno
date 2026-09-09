@@ -37,14 +37,12 @@ export async function forgotPassword(
     return { ok: true, message: "اگر ایمیل وجود داشته باشد، لینک بازیابی ارسال شد." };
   }
 
-  // Spec §7: admin-provisioned students (nationalId set) hold a FIXED
-  // system-generated password, rotated ONLY via the audited admin flow
-  // (/api/admin/students/reset-password). A self-service email link would
-  // be exactly the "arbitrary" change the rule forbids, so they are
-  // skipped here. Self-registered students keep the email reset path. The
-  // generic message is identical to the unknown-email one, so nothing is
-  // revealed either way.
-  if (user.role === "STUDENT" && user.nationalId) {
+  // Spec §7/§11: the student password is fixed and rotated ONLY by an
+  // authorized admin (/api/admin/students/reset-password). A self-service
+  // email link would be exactly the "arbitrary" change the rule forbids,
+  // so students are skipped here. The generic message is identical to the
+  // unknown-email one, so nothing is revealed either way.
+  if (user.role === "STUDENT") {
     return { ok: true, message: "اگر ایمیل وجود داشته باشد، لینک بازیابی ارسال شد." };
   }
 

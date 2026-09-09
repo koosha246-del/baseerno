@@ -10,12 +10,29 @@ import { Logo } from "./Logo";
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  // فقط برای کاربر واردشده نمایش داده می‌شود — بازدیدکننده ناشناس به‌جای
+  // «داشبورد» «ورود» می‌بیند (قبلاً داشبورد برای همه رندر می‌شد و به
+  // صفحه لاگین پرش می‌کرد).
+  const [authed, setAuthed] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // تشخیص نشست — یک درخواست سبک، بدون حلقه و بدون پولینگ.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => {
+        if (!cancelled) setAuthed(r.ok);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // قفل اسکرول هنگام باز بودن منوی موبایل
@@ -64,10 +81,10 @@ export function Header() {
                 </a>
               </li>
             ))}
-            {/* داشبورد — دسترسی سریع کاربران واردشده */}
+            {/* داشبورد/ورود — فقط کاربر واردشده داشبورد می‌بیند */}
             <li>
               <a
-                href="/dashboard"
+                href={authed ? "/dashboard" : "/login"}
                 className={cn(
                   "relative mr-1 inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[15px] font-semibold transition-colors",
                   scrolled || open
@@ -76,7 +93,7 @@ export function Header() {
                 )}
               >
                 <LayoutDashboard className="size-4" aria-hidden="true" />
-                داشبورد
+                {authed ? "داشبورد" : "ورود"}
               </a>
             </li>
           </ul>
@@ -152,16 +169,16 @@ export function Header() {
                 </a>
               </li>
             ))}
-            {/* داشبورد — دسترسی سریع کاربران واردشده */}
+            {/* داشبورد/ورود — هماهنگ با نسخه دسکتاپ */}
             <li>
               <a
-                href="/dashboard"
+                href={authed ? "/dashboard" : "/login"}
                 onClick={() => setOpen(false)}
                 tabIndex={open ? 0 : -1}
                 className="mt-3 flex items-center gap-3 rounded-xl bg-blue-50 px-4 py-3.5 text-base font-bold text-blue-700 transition-colors hover:bg-blue-100"
               >
                 <LayoutDashboard className="size-5" aria-hidden="true" />
-                داشبورد
+                {authed ? "داشبورد" : "ورود"}
               </a>
             </li>
           </ul>

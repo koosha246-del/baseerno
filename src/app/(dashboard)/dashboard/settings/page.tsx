@@ -20,10 +20,9 @@ export default async function SettingsPage() {
           api-phases, so rendering the setup panel on a lower tier would
           show a form whose POST/DELETE just 403s. */}
       {featureEnabled("twoFactor") && <TwoFactorForm />}
-      {/* Spec §7: admin-provisioned students (nationalId) hold a fixed
-          password — /api/user/password refuses them, so don't render the
-          form (they'd only see a 403). Self-registered students keep it. */}
-      {!(user.role === "STUDENT" && user.nationalId) && <PasswordForm />}
+      {/* Spec §7/§11: the student password is fixed — /api/user/password
+          refuses STUDENTs (admin reset only), so don't render the form. */}
+      {user.role !== "STUDENT" && <PasswordForm />}
     </div>
   );
 }

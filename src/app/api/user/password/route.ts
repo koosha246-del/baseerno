@@ -23,12 +23,12 @@ async function changePasswordHandler(req: Request) {
     return NextResponse.json({ error: "احراز هویت نشده." }, { status: 401 });
   }
 
-  // Product rule (spec §7): admin-provisioned students (identified by a
-  // nationalId) hold a FIXED system-generated password — rotation must go
-  // through the audited admin reset (which re-displays the new one-time
-  // secret). Self-registered students (no nationalId, password chosen at
-  // signup) keep normal self-service rotation.
-  if (user.role === "STUDENT" && user.nationalId) {
+  // Product rule (spec §7/§11): the student password is a FIXED system
+  // credential — rotation happens ONLY through the audited admin reset
+  // (/api/admin/students/reset-password), which re-displays the new
+  // one-time secret. Students cannot self-serve password changes;
+  // teachers/admins can.
+  if (user.role === "STUDENT") {
     return NextResponse.json(
       { error: "رمز حساب دانش‌آموز فقط توسط مدیر قابل تغییر است." },
       { status: 403 },

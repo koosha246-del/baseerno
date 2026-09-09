@@ -1,5 +1,28 @@
+import Image from "next/image";
 import { Reveal } from "./Reveal";
 import { SectionHeading } from "./SectionHeading";
+
+/**
+ * گالری کلاس واقعی — تصاویر موجود در public/images. تصویر هیرو
+ * (hero-classroom) عمداً در گالری تکرار نمی‌شود.
+ */
+const gallery = [
+  {
+    src: "/images/building.webp",
+    alt: "نمای ساختمان آموزشگاه زبان بصیر",
+    caption: "فضای آموزشگاه",
+  },
+  {
+    src: "/images/book-smart-plus.webp",
+    alt: "جلد کتاب Smart Plus — یکی از منابع تدریس‌شده در کلاس",
+    caption: "منابع استاندارد",
+  },
+  {
+    src: "/images/book-genius-1.webp",
+    alt: "جلد کتاب Genius 1 — منبع سطح‌های بالاتر مسیر",
+    caption: "تا سطح‌های بالاتر",
+  },
+];
 
 const skills = [
   {
@@ -93,6 +116,30 @@ export function ClassExperience() {
             ))}
           </ul>
         </div>
+
+        {/* گالری کلاس — تصاویر واقعی آموزشگاه */}
+        <Reveal delay={120} className="mt-12 lg:mt-16">
+          <ul className="grid gap-4 sm:grid-cols-3">
+            {gallery.map((g) => (
+              <li
+                key={g.src}
+                className="group relative overflow-hidden rounded-2xl border border-white/10"
+              >
+                <Image
+                  src={g.src}
+                  alt={g.alt}
+                  width={640}
+                  height={440}
+                  sizes="(max-width: 640px) 100vw, 33vw"
+                  className="aspect-[16/11] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                />
+                <span className="absolute bottom-3 right-3 rounded-lg bg-navy-950/80 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-sm">
+                  {g.caption}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Reveal>
       </div>
     </section>
   );

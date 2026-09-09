@@ -43,10 +43,13 @@ export const headerPhone = {
 /**
  * Announcement bar — shown at the very top of the header.
  * Set to null to hide the announcement bar.
+ *
+ * متن با هویت آموزشگاه حضوری هم‌خوان است (نه ادعای پلتفرم آنلاین):
+ * اقدام مشخص و قابل‌انجام — تعیین سطح رایگان پیش از شروع.
  */
 export const announcement: Announcement | null = {
-  text: "🔥 اولین درس هر دوره رایگانه — همین الان شروع کن!",
-  href: "/courses",
+  text: "📚 ثبت‌نام دوره جدید آغاز شد — با تعیین سطح رایگان شروع کنید!",
+  href: "/#register",
   tone: "sky",
 };
 
