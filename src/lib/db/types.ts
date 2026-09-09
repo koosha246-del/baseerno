@@ -15,10 +15,14 @@ export interface SafeUser {
   role: "STUDENT" | "TEACHER" | "ADMIN";
   avatar: string | null;
   phone: string | null;
+  /** کد ملی — login username for admin-created students (null for legacy/teacher/admin). */
+  nationalId: string | null;
+  /** کلاس/پایه درسی (free text until a Class model exists). */
+  className: string | null;
+  /** Assigned teacher (id) for students. */
+  teacherId: string | null;
   bio: string | null;
   tokenVersion: number;
   createdAt: string;
   updatedAt: string;
 }
-
-

@@ -110,8 +110,12 @@ const SOFT_DELETE_MODELS = new Set([
   "PasswordReset",
   "Notification",
   "Lesson",
+  "LessonProgress",
   "Conversation",
   "ChatMessage",
+  "Section",
+  "Quiz",
+  "Question",
 ]);
 
 function withSoftDeleteFilter<T extends { deletedAt?: unknown }>(where: T | undefined): T {
@@ -217,6 +221,9 @@ export function toSafe(user: {
   role: Role;
   avatar: string | null;
   phone: string | null;
+  nationalId: string | null;
+  className: string | null;
+  teacherId: string | null;
   bio: string | null;
   tokenVersion: number;
   createdAt: Date;
@@ -230,6 +237,9 @@ export function toSafe(user: {
     role: user.role as SafeUser["role"],
     avatar: user.avatar,
     phone: user.phone,
+    nationalId: user.nationalId,
+    className: user.className,
+    teacherId: user.teacherId,
     bio: user.bio,
     tokenVersion: user.tokenVersion,
     createdAt: user.createdAt.toISOString(),

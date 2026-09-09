@@ -81,8 +81,8 @@ export default function NotificationsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold text-white">اعلامیه‌ها</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="text-2xl font-extrabold text-ink-900">اعلامیه‌ها</h1>
+          <p className="mt-1 text-sm text-fg-secondary">
             {dbUnavailable
               ? "اعلامیه‌ها موقتاً نمایش داده نمی‌شوند"
               : unreadCount > 0
@@ -91,12 +91,12 @@ export default function NotificationsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border border-white/10 bg-white/5">
+          <div className="flex rounded-lg border border-ink-900/10 bg-sand-100">
             <button
               type="button"
               onClick={() => setFilter("all")}
               className={`px-3 py-1.5 text-xs font-medium transition-colors ${
-                filter === "all" ? "bg-accent text-white" : "text-slate-400 hover:text-white"
+                filter === "all" ? "bg-accent text-ink-900" : "text-fg-secondary hover:text-ink-900"
               }`}
             >
               همه
@@ -105,7 +105,7 @@ export default function NotificationsPage() {
               type="button"
               onClick={() => setFilter("unread")}
               className={`px-3 py-1.5 text-xs font-medium transition-colors ${
-                filter === "unread" ? "bg-accent text-white" : "text-slate-400 hover:text-white"
+                filter === "unread" ? "bg-accent text-ink-900" : "text-fg-secondary hover:text-ink-900"
               }`}
             >
               خوانده‌نشده
@@ -115,7 +115,7 @@ export default function NotificationsPage() {
             <button
               type="button"
               onClick={markAllAsRead}
-              className="flex items-center gap-1.5 rounded-lg bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-400 transition-colors hover:text-white"
+              className="flex items-center gap-1.5 rounded-lg bg-sand-100 px-3 py-1.5 text-xs font-medium text-fg-secondary transition-colors hover:text-ink-900"
             >
               <CheckCheck className="size-3.5" />
               خواندن همه
@@ -127,7 +127,7 @@ export default function NotificationsPage() {
       {loading ? (
         <div className="flex flex-col gap-3">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-20 animate-pulse rounded-xl bg-slate-800/50" />
+            <div key={i} className="h-20 animate-pulse rounded-xl bg-white" />
           ))}
         </div>
       ) : dbUnavailable ? (
@@ -149,7 +149,7 @@ export default function NotificationsPage() {
               key={n.id}
               className={`flex items-start gap-4 rounded-xl border px-5 py-4 transition-colors hover:bg-white/[0.04] ${
                 n.read
-                  ? "border-white/5 bg-white/[0.02]"
+                  ? "border-ink-900/5 bg-white/[0.02]"
                   : "border-accent/20 bg-accent/5"
               }`}
             >
@@ -158,12 +158,12 @@ export default function NotificationsPage() {
               )}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-sm font-bold text-white">{n.title}</h3>
-                  <span className="shrink-0 text-[0.65rem] text-slate-500">
+                  <h3 className="text-sm font-bold text-ink-900">{n.title}</h3>
+                  <span className="shrink-0 text-[0.65rem] text-fg-muted">
                     {timeAgo(n.createdAt)}
                   </span>
                 </div>
-                <p className="mt-1 text-sm text-slate-400">{n.body}</p>
+                <p className="mt-1 text-sm text-fg-secondary">{n.body}</p>
                 {n.link && (
                   <a
                     href={n.link}
@@ -177,7 +177,7 @@ export default function NotificationsPage() {
                 <button
                   type="button"
                   onClick={() => markAsRead(n.id)}
-                  className="shrink-0 rounded-lg bg-white/5 px-2 py-1 text-xs text-slate-400 transition-colors hover:text-white"
+                  className="shrink-0 rounded-lg bg-sand-100 px-2 py-1 text-xs text-fg-secondary transition-colors hover:text-ink-900"
                 >
                   خواندم
                 </button>

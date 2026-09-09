@@ -36,8 +36,8 @@ async function CertificatesBody({ userId }: { userId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-white">گواهی‌نامه‌ها</h1>
-        <p className="mt-1 text-sm text-slate-400">گواهی‌نامه‌های صادرشده دوره‌های تکمیل‌شده</p>
+        <h1 className="text-2xl font-extrabold text-ink-900">گواهی‌نامه‌ها</h1>
+        <p className="mt-1 text-sm text-fg-secondary">گواهی‌نامه‌های صادرشده دوره‌های تکمیل‌شده</p>
       </div>
 
       {certs.length === 0 ? (
@@ -53,18 +53,18 @@ async function CertificatesBody({ userId }: { userId: string }) {
             return (
               <div
                 key={c.id}
-                className="rounded-xl border border-white/10 bg-slate-800/50 p-6 transition-colors hover:border-white/20 hover:bg-slate-800"
+                className="rounded-xl border border-ink-900/10 bg-white p-6 transition-colors hover:border-white/20 hover:bg-surface"
               >
                 <div className="mb-4 flex items-center gap-3">
                   <div className="flex size-12 items-center justify-center rounded-lg bg-accent/15 text-accent">
                     <Award className="size-6" />
                   </div>
                   <div className="flex flex-col">
-                    <h3 className="font-bold text-white">{course?.title ?? "—"}</h3>
-                    <span className="text-xs text-slate-400">شماره: {c.certificateNumber}</span>
+                    <h3 className="font-bold text-ink-900">{course?.title ?? "—"}</h3>
+                    <span className="text-xs text-fg-secondary">شماره: {c.certificateNumber}</span>
                   </div>
                 </div>
-                <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
+                <div className="flex items-center justify-between gap-2 text-xs text-fg-secondary">
                   <span>تاریخ صدور: {formatDate(c.issueDate, "long")}</span>
                   <div className="flex items-center gap-2">
                     <PrintCertificateLink certificateId={c.id} />

@@ -18,8 +18,8 @@ export default async function LoadRunsArchivePage() {
   if (user.role !== "ADMIN") {
     return (
       <div className="flex flex-col items-center gap-3 py-20">
-        <ShieldCheck className="size-12 text-slate-600" />
-        <p className="text-slate-400">این صفحه فقط برای مدیران قابل دسترسی است.</p>
+        <ShieldCheck className="size-12 text-fg-muted" />
+        <p className="text-fg-secondary">این صفحه فقط برای مدیران قابل دسترسی است.</p>
       </div>
     );
   }
@@ -46,11 +46,11 @@ export default async function LoadRunsArchivePage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-white">
+        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-ink-900">
           <Archive className="size-6 text-accent" />
           آرشیو اجراهای Load Test
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-fg-secondary">
           تاریخچه کامل اجراهای k6 — فیلتر، دانلود CSV و مقایسه دو اجرا برای پیدا
           کردن رگرسیون latency.
         </p>

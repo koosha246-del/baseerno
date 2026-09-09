@@ -1,11 +1,12 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth/session";
 import { repository } from "@/lib/db/repository";
 import { toPersianDigits, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { CardSkeleton } from "@/components/shared/Skeletons";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, ArrowLeft } from "lucide-react";
 import { env } from "@/lib/env";
 import { DemoUnavailableCard } from "@/components/shared/DemoUnavailableCard";
 import { GradeForm } from "./GradeForm";
@@ -32,6 +33,27 @@ function GradesBody({ role, userId }: { role: string; userId: string }) {
   return <TeacherGrades userId={userId} />;
 }
 
+/** میانگین کل نمرات — نمایش کارنامه */
+function GradeAverage({ grades }: { grades: Array<{ score: number }> }) {
+  if (grades.length === 0) return null;
+  const avg = grades.reduce((s, g) => s + g.score, 0) / grades.length;
+  return (
+    <div className="flex items-center gap-4 rounded-2xl border border-ink-900/10 bg-white p-5 shadow-soft">
+      <div className="grid size-16 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white">
+        <span className="font-display text-2xl font-extrabold">
+          {toPersianDigits(Math.round(avg * 10) / 10)}
+        </span>
+      </div>
+      <div>
+        <p className="text-sm font-bold text-ink-900">میانگین کل</p>
+        <p className="mt-0.5 text-xs text-ink-600">
+          از {toPersianDigits(grades.length)} نمره ثبت‌شده — مقیاس ۲۰
+        </p>
+      </div>
+    </div>
+  );
+}
+
 async function StudentGrades({ userId }: { userId: string }) {
   const grades = await repository.listGrades(userId);
   const courses = await repository.listCourses({
@@ -41,10 +63,21 @@ async function StudentGrades({ userId }: { userId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-white">نمرات من</h1>
-        <p className="mt-1 text-sm text-slate-400">نمرات ثبت‌شده در دوره‌ها</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold text-ink-900">کارنامه من</h1>
+          <p className="mt-1 text-sm text-fg-secondary">نمرات ثبت‌شده در دوره‌ها</p>
+        </div>
+        <Link
+          href="/dashboard/homework"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-ink-900/10 bg-white px-3.5 py-2 text-sm font-bold text-ink-900 shadow-soft transition-colors hover:border-blue-500/40 hover:text-blue-700"
+        >
+          تکالیف
+          <ArrowLeft className="size-4" />
+        </Link>
       </div>
+
+      <GradeAverage grades={grades} />
 
       {grades.length === 0 ? (
         <EmptyState
@@ -53,42 +86,46 @@ async function StudentGrades({ userId }: { userId: string }) {
           description="وقتی معلم نمره ثبت کند، اینجا می‌بینی."
         />
       ) : (
-        <div className="flex flex-col gap-3">
-          {grades.map((g) => {
-            const course = courseById.get(g.courseId);
-            return (
-              <div
-                key={g.id}
-                className="flex flex-col gap-3 rounded-xl border border-white/10 bg-slate-800/50 p-5 transition-colors hover:border-white/20 hover:bg-slate-800 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">{course?.glyph ?? "📚"}</span>
-                  <div className="flex flex-col">
-                    <span className="font-semibold text-white">{course?.title ?? "—"}</span>
-                    {g.feedback ? (
-                      <span className="text-xs text-slate-400">{g.feedback}</span>
-                    ) : null}
-                  </div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <span
-                    className={cn(
-                      "text-2xl font-extrabold",
-                      g.score >= 16
-                        ? "text-green-400"
-                        : g.score >= 12
-                          ? "text-amber-400"
-                          : "text-red-400",
-                    )}
-                  >
-                    {toPersianDigits(g.score)}
-                    <span className="text-sm font-normal text-slate-400">/۲۰</span>
-                  </span>
-                  <span className="text-xs text-slate-500">{formatDate(g.gradedAt)}</span>
-                </div>
-              </div>
-            );
-          })}
+        <div className="overflow-x-auto rounded-xl border border-ink-900/10 bg-white">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-ink-900/10 text-xs text-fg-secondary">
+                <th className="px-4 py-3 text-right">دوره</th>
+                <th className="px-4 py-3 text-right">بازخورد معلم</th>
+                <th className="px-4 py-3 text-right">نمره</th>
+                <th className="px-4 py-3 text-right">تاریخ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {grades.map((g) => {
+                const course = courseById.get(g.courseId);
+                return (
+                  <tr key={g.id} className="border-b border-ink-900/5 last:border-0 hover:bg-sand-50">
+                    <td className="px-4 py-3">
+                      <span className="mr-1">{course?.glyph ?? "📚"}</span>
+                      <span className="font-semibold text-ink-900">{course?.title ?? "—"}</span>
+                    </td>
+                    <td className="max-w-[280px] px-4 py-3 text-ink-600">{g.feedback ?? "—"}</td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={cn(
+                          "rounded-full px-3 py-1 text-sm font-extrabold",
+                          g.score >= 16
+                            ? "bg-leaf-500/10 text-leaf-500"
+                            : g.score >= 12
+                              ? "bg-sun-400/25 text-[#9a6a00]"
+                              : "bg-red-500/10 text-red-600",
+                        )}
+                      >
+                        {toPersianDigits(g.score)} / ۲۰
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-fg-muted">{formatDate(g.gradedAt)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
@@ -121,8 +158,8 @@ async function TeacherGrades({ userId }: { userId: string }) {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold text-white">مدیریت نمرات</h1>
-          <p className="mt-1 text-sm text-slate-400">نمرات دانشجویان دوره‌های شما</p>
+          <h1 className="text-2xl font-extrabold text-ink-900">مدیریت نمرات</h1>
+          <p className="mt-1 text-sm text-fg-secondary">نمرات دانشجویان دوره‌های شما</p>
         </div>
         <GradeForm
           courses={courses.map((c) => ({ id: c.id, title: c.title }))}
@@ -132,15 +169,15 @@ async function TeacherGrades({ userId }: { userId: string }) {
 
       {/* رستر دانشجویان — ثبت نمره و صدور گواهی از همین‌جا */}
       {roster.length > 0 ? (
-        <div className="overflow-x-auto rounded-xl border border-white/10 bg-slate-800/50">
-          <div className="border-b border-white/10 px-4 py-3">
-            <h2 className="text-sm font-bold text-white">
+        <div className="overflow-x-auto rounded-xl border border-ink-900/10 bg-white">
+          <div className="border-b border-ink-900/10 px-4 py-3">
+            <h2 className="text-sm font-bold text-ink-900">
               دانشجویان دوره‌های شما ({roster.length.toLocaleString("fa-IR")})
             </h2>
           </div>
-          <table className="w-full text-sm text-slate-300">
+          <table className="w-full text-sm text-fg-secondary">
             <thead>
-              <tr className="border-b border-white/10 text-xs text-slate-400">
+              <tr className="border-b border-ink-900/10 text-xs text-fg-secondary">
                 <th className="px-4 py-3 text-right">دانشجو</th>
                 <th className="px-4 py-3 text-right">دوره</th>
                 <th className="px-4 py-3 text-right">پیشرفت</th>
@@ -153,8 +190,8 @@ async function TeacherGrades({ userId }: { userId: string }) {
                 const student = studentById.get(e.userId);
                 const course = courseById.get(e.courseId);
                 return (
-                  <tr key={e.id} className="border-b border-white/5 hover:bg-white/[0.03]">
-                    <td className="px-4 py-3 font-medium text-white">
+                  <tr key={e.id} className="border-b border-ink-900/5 hover:bg-sand-50">
+                    <td className="px-4 py-3 font-medium text-ink-900">
                       {student?.name ?? e.userId.slice(0, 8)}
                     </td>
                     <td className="px-4 py-3">{course?.title ?? "—"}</td>
@@ -182,14 +219,14 @@ async function TeacherGrades({ userId }: { userId: string }) {
       ) : null}
 
       {grades.length === 0 ? (
-        <div className="rounded-xl border border-white/10 bg-slate-800/50 p-12 text-center">
-          <p className="text-slate-400">هنوز نمره‌ای ثبت نشده.</p>
+        <div className="rounded-xl border border-ink-900/10 bg-white p-12 text-center">
+          <p className="text-fg-secondary">هنوز نمره‌ای ثبت نشده.</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-white/10 bg-slate-800/50">
-          <table className="w-full text-sm text-slate-300">
+        <div className="overflow-x-auto rounded-xl border border-ink-900/10 bg-white">
+          <table className="w-full text-sm text-fg-secondary">
             <thead>
-              <tr className="border-b border-white/10 text-xs text-slate-400">
+              <tr className="border-b border-ink-900/10 text-xs text-fg-secondary">
                 <th className="px-4 py-3 text-right">دانشجو</th>
                 <th className="px-4 py-3 text-right">دوره</th>
                 <th className="px-4 py-3 text-right">نمره</th>
@@ -202,13 +239,13 @@ async function TeacherGrades({ userId }: { userId: string }) {
                 const course = courses.find((c) => c.id === g.courseId);
                 const student = students.find((u) => u.id === g.userId);
                 return (
-                  <tr key={g.id} className="border-b border-white/5 hover:bg-white/[0.03]">
-                    <td className="px-4 py-3 font-medium text-white">{student?.name ?? g.userId.slice(0, 8)}</td>
+                  <tr key={g.id} className="border-b border-ink-900/5 hover:bg-sand-50">
+                    <td className="px-4 py-3 font-medium text-ink-900">{student?.name ?? g.userId.slice(0, 8)}</td>
                     <td className="px-4 py-3">{course?.title ?? "—"}</td>
                     <td className="px-4 py-3">
                       <span className={cn(
                         "font-bold",
-                        g.score >= 16 ? "text-green-400" : g.score >= 12 ? "text-amber-400" : "text-red-400"
+                        g.score >= 16 ? "text-green-400" : g.score >= 12 ? "text-[#9a6a00]" : "text-red-600"
                       )}>
                         {toPersianDigits(g.score)}
                       </span>

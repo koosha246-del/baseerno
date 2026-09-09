@@ -66,6 +66,18 @@ async function issueCertificateHandler(req: Request) {
     }
   }
 
+  // Completion gate: certificates ride on the course being fully done.
+  // Teachers must wait for 100% progress; admins may bypass (e.g. legacy
+  // students enrolled before progress tracking existed).
+  if (user.role !== "ADMIN" && enrollment.progress < 100) {
+    return NextResponse.json(
+      {
+        error: `پیشرفت دانشجو در این دوره ${enrollment.progress}٪ است — صدور گواهی فقط برای دوره ۱۰۰٪ ممکن است.`,
+      },
+      { status: 422 },
+    );
+  }
+
   const certificate = await repository.issueCertificate(parsed.data);
 
   // Event bus: sends the student notification AND revalidates the

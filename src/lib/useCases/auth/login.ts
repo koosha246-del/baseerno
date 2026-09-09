@@ -16,17 +16,26 @@ import { publish } from "@/lib/events";
 import { verifyCode } from "@/lib/security/totp";
 import { incr } from "@/lib/metrics";
 import { env } from "@/lib/env";
+import { parseIdentifier } from "@/lib/auth/identifiers";
 import {
   findDemoAccount,
+  findDemoAccountByLoginIdentifier,
   demoAccountToSafeUser,
 } from "@/lib/auth/demo-users";
 
-export const loginSchema = z.object({
-  email: z.string().email("ایمیل معتبر نیست."),
-  password: z.string().min(1, "رمز عبور را وارد کنید."),
-  /** 6-digit TOTP code — required when the user has 2FA enabled. */
-  twoFactorCode: z.string().length(6).optional(),
-});
+export const loginSchema = z
+  .object({
+    /** Email — legacy shape; kept so existing tests/clients keep working. */
+    email: z.string().email("ایمیل معتبر نیست.").optional(),
+    /** کد ملی / موبایل / ایمیل — the unified username field (spec §2-A). */
+    username: z.string().min(1, "نام کاربری را وارد کنید.").optional(),
+    password: z.string().min(1, "رمز عبور را وارد کنید."),
+    /** 6-digit TOTP code — required when the user has 2FA enabled. */
+    twoFactorCode: z.string().length(6).optional(),
+  })
+  .refine((v) => Boolean(v.email || v.username), {
+    message: "نام کاربری یا ایمیل الزامی است.",
+  });
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
@@ -64,22 +73,67 @@ type DbUser = Awaited<ReturnType<typeof repository.findUserByEmail>>;
  */
 const DUMMY_PASSWORD_HASH = "$2b$12$qaB6xA6T1QeycvOATepgbe4wd3V/EWFNuikplEHZks2euir74whaS";
 
+/**
+ * Resolve the login identifier — email (legacy field or @-containing
+ * username) or nationalId/phone from the username box — to a user row.
+ * All shapes are normalized server-side (parseIdentifier) before the
+ * lookup, so ۰۰۸۴۵۷۹۱۲۹ / 0084-579-129 / 0084579129 hit the same row.
+ */
+async function resolveIdentifier(input: LoginInput): Promise<{
+  user: DbUser;
+  /** The normalized value, so demo fallback can search by the same key. */
+  id: { kind: "email" | "phone" | "nationalId"; value: string } | null;
+  error?: string;
+}> {
+  if (input.username && !input.username.includes("@")) {
+    const parsed = parseIdentifier(input.username);
+    if (parsed.error || !parsed.value) return { user: null, id: null, error: parsed.error };
+    if (parsed.kind === "nationalId") {
+      return { user: await repository.findUserByNationalId(parsed.value), id: parsed };
+    }
+    return { user: await repository.findUserByPhone(parsed.value), id: parsed };
+  }
+  const email = (input.username ?? input.email ?? "").trim().toLowerCase();
+  return { user: await repository.findUserByEmail(email), id: { kind: "email", value: email } };
+}
+
 export async function loginUser(input: LoginInput): Promise<LoginResponse> {
-  let user: DbUser = null;
+  let resolved: Awaited<ReturnType<typeof resolveIdentifier>>;
   try {
-    user = await repository.findUserByEmail(input.email);
+    resolved = await resolveIdentifier(input);
   } catch (err) {
     // DB unreachable. In demo mode we fall back to the built-in demo
     // accounts so the app can be explored without PostgreSQL; otherwise
     // rethrow so the middleware answers 503 "دیتابیس در دسترس نیست".
     if (!env.demoMode) throw err;
+    // Derive the identifier locally (no DB round-trip) so the demo
+    // fallback below can still match by email/phone/nationalId —
+    // with id: null the fallback would never fire and demo login
+    // would break exactly when the DB is down (its whole purpose).
+    if (input.username && !input.username.includes("@")) {
+      const parsed = parseIdentifier(input.username);
+      resolved =
+        parsed.error || !parsed.value
+          ? { user: null, id: null }
+          : { user: null, id: { kind: parsed.kind, value: parsed.value } };
+    } else {
+      const email = (input.username ?? input.email ?? "").trim().toLowerCase();
+      resolved = { user: null, id: { kind: "email", value: email } };
+    }
   }
+  if (resolved.error) {
+    return { ok: false, error: resolved.error, status: 422 };
+  }
+  const user = resolved.user;
 
   if (!user) {
     // Demo fallback (only reached when demoMode is on and the DB lookup
-    // failed or found nothing).
-    if (env.demoMode) {
-      const demo = findDemoAccount(input.email);
+    // failed or found nothing). Matches email, nationalId, and phone.
+    if (env.demoMode && resolved.id) {
+      const demo =
+        resolved.id.kind === "email"
+          ? findDemoAccount(resolved.id.value)
+          : findDemoAccountByLoginIdentifier(resolved.id.kind, resolved.id.value);
       if (demo) {
         const inputBuf = Buffer.from(input.password, "utf8");
         const demoBuf = Buffer.from(demo.password, "utf8");
@@ -103,13 +157,13 @@ export async function loginUser(input: LoginInput): Promise<LoginResponse> {
     incr("auth:failed");
     // Burn the same bcrypt time as the real wrong-password path below.
     await verifyPassword(input.password, DUMMY_PASSWORD_HASH);
-    return { ok: false, error: "ایمیل یا رمز عبور اشتباه است.", status: 401 };
+    return { ok: false, error: "نام کاربری یا رمز عبور اشتباه است.", status: 401 };
   }
 
   const ok = await verifyPassword(input.password, user.passwordHash);
   if (!ok) {
     incr("auth:failed");
-    return { ok: false, error: "ایمیل یا رمز عبور اشتباه است.", status: 401 };
+    return { ok: false, error: "نام کاربری یا رمز عبور اشتباه است.", status: 401 };
   }
 
   // 2FA gate: when enabled, the TOTP code is mandatory before a session.

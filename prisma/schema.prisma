@@ -37,14 +37,37 @@ enum PaymentStatus {
   FAILED
 }
 
+enum HomeworkStatus {
+  SUBMITTED
+  REVIEWED
+  NEEDS_REVISION
+  LATE
+}
+
 model User {
   id           String    @id @default(cuid())
   name         String
+  /// Email stays NOT NULL + unique, so admin-created students without a real
+  /// email get a synthetic `…@no-email.invalid` address (RFC 2606 TLD — never
+  /// deliverable, keeps the unique constraint working for any number of them).
+  /// Email sends must skip *.no-email.invalid.
   email        String    @unique
   passwordHash String
   role         Role      @default(STUDENT)
   avatar       String?
-  phone        String?
+  /// E.164-normalized phone (e.g. +989121234567) at the login boundary;
+  /// historical seed rows may still hold 0912… forms.
+  phone        String?   @unique
+  /// کد ملی — login username for admin-created students. Unique when set.
+  nationalId   String?   @unique
+  /// کلاس/پایه درسی (free text until a Class model exists).
+  className    String?
+  /// معلم مسئول این دانش‌آموز (self-relation on User, role TEACHER).
+  teacherId    String?
+  /// معلم/سرپرست این حساب (teacher→students reverse).
+  students     User[]    @relation("StudentTeacher")
+  /// حساب دانش‌آموز این معلم.
+  teacher      User?     @relation("StudentTeacher", fields: [teacherId], references: [id])
   bio          String?
   /// TOTP base32 secret — set when the user enables 2FA.
   twoFactorSecret String?
@@ -68,10 +91,22 @@ model User {
   passwordResets   PasswordReset[]
   notifications    Notification[]
   aiConversations  Conversation[]
+  lessonProgress   LessonProgress[]
+  // Homework submissions by this user (as a student).
+  homeworkSubmissions HomeworkSubmission[] @relation("StudentSubmissions")
+  // Private notes authored by this teacher, or received by this student.
+  authoredNotes    TeacherNote[]   @relation("TeacherNotesAuthor")
+  receivedNotes    TeacherNote[]   @relation("NoteTargetStudent")
+  // Announcements authored by this admin.
+  announcements    Announcement[]  @relation("AnnouncementAuthor")
+  quizAttempts     QuizAttempt[]
+  // SMS login one-time codes issued to this account.
+  loginOtps        LoginOtp[]
 
   @@index([email])
   @@index([role])
   @@index([deletedAt])
+  @@index([teacherId])
 }
 
 /// AI tutor — a conversation thread between a student and the assistant,
@@ -114,6 +149,16 @@ model Course {
   title         String
   subtitle      String
   description   String   @db.Text
+  /// SEO url segment ("/courses/<slug>"). Optional for rows predating the
+  /// slug rollout; the detail page resolves slug first, id second.
+  slug          String?  @unique
+  /// Rich editorial copy for the detail page ("about this course").
+  longDescription String?  @db.Text
+  /// "What you'll learn" bullets / "requirements" lists (plain strings).
+  outcomes      String[] @default([])
+  requirements  String[] @default([])
+  reviews       Int      @default(0)
+  bestseller    Boolean  @default(false)
   mentorId      String
   price         Int?
   originalPrice Int?
@@ -125,6 +170,9 @@ model Course {
   glyph         String
   accent        String
   published     Boolean  @default(true)
+  /// When true, lessons unlock in sortOrder sequence — a lesson opens
+  /// only after all previous published lessons are completed.
+  requireSequential Boolean @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   deletedAt     DateTime?
@@ -134,8 +182,12 @@ model Course {
   grades       Grade[]
   certificates Certificate[]
   payments     Payment[]
+  sections     Section[]
   lessonItems  Lesson[]
   aiConversations Conversation[]
+  homework     Homework[]
+  scheduleSlots ScheduleSlot[]
+  calendarEvents CalendarEvent[]
 
   @@index([mentorId])
   @@index([published])
@@ -276,6 +328,22 @@ model PasswordReset {
   @@index([deletedAt])
 }
 
+/// SMS login one-time code — hashed at rest, single-use, short-lived.
+/// (Relation only for now; the SMS-sending flow lands in a later track.)
+model LoginOtp {
+  id        String   @id @default(cuid())
+  userId    String
+  codeHash  String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+}
+
 model Notification {
   id        String   @id @default(cuid())
   userId    String
@@ -297,6 +365,8 @@ model Notification {
 model Lesson {
   id              String   @id @default(cuid())
   courseId        String
+  /// Optional chapter grouping. Null = lesson predates sections ("عمومی").
+  sectionId       String?
   title           String
   type            String   @default("video")
   videoUrl        String?
@@ -309,9 +379,112 @@ model Lesson {
   deletedAt       DateTime?
 
   course Course @relation(fields: [courseId], references: [id])
+  section Section? @relation(fields: [sectionId], references: [id])
+  progress LessonProgress[]
+  quiz Quiz?
 
   @@index([courseId])
+  @@index([courseId, sectionId, sortOrder])
   @@index([sortOrder])
+  @@index([deletedAt])
+}
+
+/// A chapter/section grouping lessons inside a course (فصل‌بندی).
+model Section {
+  id        String   @id @default(cuid())
+  courseId  String
+  title     String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  course  Course   @relation(fields: [courseId], references: [id])
+  lessons Lesson[]
+
+  @@index([courseId, sortOrder])
+  @@index([deletedAt])
+}
+
+/// One quiz attached to a lesson (MVP: max one quiz per lesson).
+model Quiz {
+  id               String   @id @default(cuid())
+  lessonId         String   @unique
+  courseId         String
+  title            String
+  /// Null = no time limit.
+  timeLimitMinutes Int?
+  maxAttempts      Int      @default(3)
+  /// Pass threshold as percent 0..100.
+  passScore        Int      @default(70)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  deletedAt        DateTime?
+
+  lesson    Lesson        @relation(fields: [lessonId], references: [id])
+  questions Question[]
+  attempts  QuizAttempt[]
+
+  @@index([courseId])
+  @@index([deletedAt])
+}
+
+/// A single question inside a quiz.
+model Question {
+  id           String   @id @default(cuid())
+  quizId       String
+  text         String   @db.Text
+  /// "multiple_choice" | "true_false" | "short_answer"
+  type         String   @default("multiple_choice")
+  options      String[] @default([])
+  correctIndex Int      @default(0)
+  points       Int      @default(1)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  deletedAt    DateTime?
+
+  quiz Quiz @relation(fields: [quizId], references: [id])
+
+  @@index([quizId, sortOrder])
+  @@index([deletedAt])
+}
+
+/// A student's attempt at a quiz — answers are stored as JSON.
+model QuizAttempt {
+  id        String   @id @default(cuid())
+  quizId    String
+  userId    String
+  /// Score as percent 0..100.
+  score     Int
+  passed    Boolean  @default(false)
+  /// Chosen option index per question, in question sortOrder.
+  answers   Json
+  createdAt DateTime @default(now())
+
+  quiz Quiz @relation(fields: [quizId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([quizId, userId, createdAt])
+  @@index([userId])
+}
+
+/// Per-lesson completion record for a student — the source of truth for
+/// Enrollment.progress (percentage of published lessons completed).
+model LessonProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  lessonId    String
+  courseId    String
+  completedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+
+  user   User   @relation(fields: [userId], references: [id])
+  lesson Lesson @relation(fields: [lessonId], references: [id])
+
+  @@unique([userId, lessonId])
+  @@index([userId, courseId])
   @@index([deletedAt])
 }
 
@@ -382,4 +555,136 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([action, createdAt])
   @@index([targetType, targetId])
+}
+
+// ── Homework (تکالیف) ────────────────────────────────────────────────
+/// A homework assignment created by a teacher on one of their courses.
+/// The owning teacher is derived via Course.mentorId — never stored per row
+/// (single source of truth for the teacher↔course relationship).
+model Homework {
+  id          String    @id @default(cuid())
+  courseId    String
+  title       String
+  description String    @db.Text
+  dueDate     DateTime
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  course      Course              @relation(fields: [courseId], references: [id])
+  submissions HomeworkSubmission[]
+
+  @@index([courseId, dueDate])
+  @@index([deletedAt])
+}
+
+/// A student's file submission for one homework.
+/// fileUrl is a Cloudinary/CDN URL that is NOT publicly listed — access to
+/// it is only ever handed out by an authorized API route after RBAC checks.
+model HomeworkSubmission {
+  id           String         @id @default(cuid())
+  homeworkId   String
+  studentId    String
+  fileUrl      String
+  fileName     String
+  fileSize     Int
+  fileType     String
+  comment      String?        @db.Text
+  status       HomeworkStatus @default(SUBMITTED)
+  teacherFeedback String?     @db.Text
+  submittedAt  DateTime       @default(now())
+  reviewedAt   DateTime?
+  updatedAt    DateTime       @updatedAt
+  deletedAt    DateTime?
+
+  homework Homework @relation(fields: [homeworkId], references: [id])
+  student  User     @relation("StudentSubmissions", fields: [studentId], references: [id])
+
+  @@unique([homeworkId, studentId])
+  @@index([studentId, status])
+  @@index([deletedAt])
+}
+
+// ── Private teacher notes (یادداشت‌های خصوصی معلم) ────────────────────
+/// A note a teacher keeps about a student they are assigned to. PRIVATE:
+/// students must never read these; only the authoring teacher and admins.
+model TeacherNote {
+  id        String   @id @default(cuid())
+  teacherId String
+  studentId String
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  teacher User @relation("TeacherNotesAuthor", fields: [teacherId], references: [id])
+  student User @relation("NoteTargetStudent", fields: [studentId], references: [id])
+
+  @@index([teacherId, studentId, updatedAt])
+  @@index([deletedAt])
+}
+
+// ── Global announcements (اعلان‌های عمومی — فقط ادمین) ────────────────
+/// Site-wide announcements, admin-authored. Pinned ones surface at the top
+/// of every student/teacher dashboard. publishAt gates visibility so admins
+/// can schedule; expiresAt retires them.
+model Announcement {
+  id         String    @id @default(cuid())
+  authorId   String
+  title      String
+  body       String    @db.Text
+  pinned     Boolean   @default(false)
+  publishAt  DateTime  @default(now())
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  author User @relation("AnnouncementAuthor", fields: [authorId], references: [id])
+
+  @@index([pinned, publishAt])
+  @@index([publishAt, expiresAt])
+  @@index([deletedAt])
+}
+
+// ── Weekly schedule (برنامه هفتگی) ───────────────────────────────────
+/// One recurring class slot in a course's weekly timetable. Times are
+/// stored as "HH:MM" strings (Tehran local) — a schedule repeats weekly,
+/// so absolute dates would be wrong.
+model ScheduleSlot {
+  id        String @id @default(cuid())
+  courseId  String
+  /// Persian week day: شنبه=0 … جمعه=6
+  weekday   Int
+  startTime String
+  endTime   String
+  room      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  course Course @relation(fields: [courseId], references: [id])
+
+  @@index([courseId, weekday])
+  @@index([deletedAt])
+}
+
+// ── Calendar events (تقویم) ──────────────────────────────────────────
+/// Dated events: exams, deadlines, school events. course-scoped or global.
+model CalendarEvent {
+  id        String    @id @default(cuid())
+  title     String
+  /// "exam" | "deadline" | "event" | "holiday"
+  type      String    @default("event")
+  date      DateTime
+  courseId  String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  course Course? @relation(fields: [courseId], references: [id])
+
+  @@index([date])
+  @@index([courseId, date])
+  @@index([deletedAt])
 }

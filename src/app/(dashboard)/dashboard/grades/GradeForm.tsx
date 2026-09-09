@@ -60,7 +60,7 @@ export function GradeForm({ courses, students }: Props) {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-white hover:bg-accent-hover"
+        className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-ink-900 hover:bg-accent-hover"
       >
         <Plus className="size-4" />
         ثبت نمره جدید
@@ -69,20 +69,20 @@ export function GradeForm({ courses, students }: Props) {
   }
 
   return (
-    <div className="rounded-xl border border-white/10 bg-slate-800/50 p-6">
+    <div className="rounded-xl border border-ink-900/10 bg-white p-6">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-bold text-white">ثبت نمره جدید</h2>
-        <button onClick={() => setOpen(false)} className="text-sm text-slate-400 hover:text-white">
+        <h2 className="text-lg font-bold text-ink-900">ثبت نمره جدید</h2>
+        <button onClick={() => setOpen(false)} className="text-sm text-fg-secondary hover:text-ink-900">
           بستن
         </button>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-400">دوره</label>
+          <label className="mb-1 block text-xs font-medium text-fg-secondary">دوره</label>
           <select
             value={courseId}
             onChange={(e) => setCourseId(e.target.value)}
-            className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white focus:border-accent focus:outline-none"
+            className="w-full rounded-lg border border-ink-900/10 bg-sand-100 px-4 py-2.5 text-sm text-ink-900 focus:border-accent focus:outline-none"
           >
             <option value="">انتخاب دوره...</option>
             {courses.map((c) => (
@@ -91,11 +91,11 @@ export function GradeForm({ courses, students }: Props) {
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-400">دانشجو</label>
+          <label className="mb-1 block text-xs font-medium text-fg-secondary">دانشجو</label>
           <select
             value={userId}
             onChange={(e) => setUserId(e.target.value)}
-            className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white focus:border-accent focus:outline-none"
+            className="w-full rounded-lg border border-ink-900/10 bg-sand-100 px-4 py-2.5 text-sm text-ink-900 focus:border-accent focus:outline-none"
           >
             <option value="">انتخاب دانشجو...</option>
             {students.map((s) => (
@@ -104,7 +104,7 @@ export function GradeForm({ courses, students }: Props) {
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-400">نمره (۰-۲۰)</label>
+          <label className="mb-1 block text-xs font-medium text-fg-secondary">نمره (۰-۲۰)</label>
           <input
             type="number"
             min="0"
@@ -114,25 +114,25 @@ export function GradeForm({ courses, students }: Props) {
             onChange={(e) => setScore(e.target.value)}
             dir="ltr"
             placeholder="مثال: 18"
-            className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-accent focus:outline-none"
+            className="w-full rounded-lg border border-ink-900/10 bg-sand-100 px-4 py-2.5 text-sm text-ink-900 placeholder:text-fg-muted focus:border-accent focus:outline-none"
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-400">بازخورد (اختیاری)</label>
+          <label className="mb-1 block text-xs font-medium text-fg-secondary">بازخورد (اختیاری)</label>
           <input
             type="text"
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
             placeholder="نظر استاد..."
-            className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-accent focus:outline-none"
+            className="w-full rounded-lg border border-ink-900/10 bg-sand-100 px-4 py-2.5 text-sm text-ink-900 placeholder:text-fg-muted focus:border-accent focus:outline-none"
           />
         </div>
       </div>
-      {msg ? <p className="mt-3 text-sm text-emerald-400">{msg}</p> : null}
+      {msg ? <p className="mt-3 text-sm text-status-success">{msg}</p> : null}
       <button
         onClick={handleSubmit}
         disabled={loading || !courseId || !userId || !score}
-        className="mt-4 flex items-center gap-2 rounded-lg bg-accent px-6 py-2.5 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50"
+        className="mt-4 flex items-center gap-2 rounded-lg bg-accent px-6 py-2.5 text-sm font-bold text-ink-900 hover:bg-accent-hover disabled:opacity-50"
       >
         <CheckCircle className="size-4" />
         {loading ? "در حال ثبت..." : "ثبت نمره"}

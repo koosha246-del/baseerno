@@ -1,23 +1,26 @@
 /**
- * Course detail mapper — hybrid DB + static fallback.
+ * Course detail mapper — DB is the single source of truth.
  *
- * 1. Fetches the course + mentor + lessons from the database.
- * 2. Enrichs with static content (outcomes, requirements, longDescription)
- *    from the fallback constants when available.
+ * Previously this merged a DB row with a static "editorial" fallback so the
+ * site could render course pages without a database. That second source of
+ * truth was retired: the catalog (title, price, level, lessons, long-form
+ * copy, outcomes, requirements) now lives entirely in Postgres and is owned
+ * by the DB / admin flow. The detail page and checkout therefore can never
+ * disagree about what a course is or costs.
  *
- * This lets the DB drive canonical data (title, price, level, lessons)
- * while the static fallback provides the rich editorial content that
- * isn't yet in the schema.
+ * Returns `null` when the course isn't found by slug or id — callers render
+ * the standard notFound()/empty-state.
  */
 import { repository } from "@/lib/db/repository";
-import { courseDetails as staticDetails } from "./constants";
 import type {
   CourseDetail,
   CourseCurriculumItem,
+  CourseLearningOutcome,
+  CourseRequirement,
 } from "./types";
 
 /** Valid accent values accepted by the visual layer. */
-const ACCENTS = new Set<"violet" | "pink" | "orchid" | "amber" | "blue">([
+const ACCENTS = new Set<CourseDetail["accent"]>([
   "violet",
   "pink",
   "orchid",
@@ -25,91 +28,140 @@ const ACCENTS = new Set<"violet" | "pink" | "orchid" | "amber" | "blue">([
   "blue",
 ]);
 
+/** Persian calendar month names for the "آخرین به‌روزرسانی" stamp. */
+const FA_MONTHS = [
+  "فروردین",
+  "اردیبهشت",
+  "خرداد",
+  "تیر",
+  "مرداد",
+  "شهریور",
+  "مهر",
+  "آبان",
+  "آذر",
+  "دی",
+  "بهمن",
+  "اسفند",
+];
+
+function toFaDigits(n: number | string): string {
+  const fa = "۰۱۲۳۴۵۶۷۸۹";
+  return String(n).replace(/\d/g, (d) => fa.charAt(Number(d)));
+}
+
+/** Format an ISO/Date as a short Persian "month year" (e.g. "شهریور ۱۴۰۴"). */
+function persianMonthYear(date: Date | string): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+  try {
+    const parts = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+      year: "numeric",
+      month: "long",
+    }).formatToParts(d);
+    const year = parts.find((p) => p.type === "year")?.value ?? "";
+    const month = parts.find((p) => p.type === "month")?.value ?? "";
+    return `${month} ${toFaDigits(year)}`.trim();
+  } catch {
+    return "";
+  }
+}
+
 /**
- * Load a course detail row from the database with its mentor and lessons,
- * then merge with the static fallback for rich editorial content.
- *
- * Returns `null` when neither the DB nor the static catalog has the course.
+ * Load a course detail row (by slug or id) with its mentor, enrollment
+ * count and published lessons. Every auxiliary query is independent, so
+ * they run in parallel; a mentor/count failure degrades to safe defaults
+ * instead of failing the page.
  */
 export async function mapDbCourseDetail(
-  id: string,
+  slugOrId: string,
 ): Promise<CourseDetail | null> {
-  const staticFallback = staticDetails[id];
+  // Slug first, id fallback — so /courses/english-zero and legacy
+  // /courses/c_fundamentals both resolve. DB errors propagate to the
+  // caller's try/catch (the page renders the not-found/empty view).
+  const dbRow = await repository.findCourseBySlugOrId(slugOrId);
+  if (!dbRow) return null;
 
-  // Try DB first
-  let dbRow: Awaited<ReturnType<typeof repository.findCourseById>> | null = null;
-  let mentorName = "";
-  let mentorBio = "";
-  let students = 0;
-  let dbLessons: Awaited<ReturnType<typeof repository.listLessons>> = [];
-  try {
-    dbRow = await repository.findCourseById(id);
-    if (dbRow) {
-      // Mentor, enrollment count, and lessons are independent — run them in
-      // parallel instead of four sequential round-trips. Each is wrapped so
-      // a failure in one falls back to static content instead of throwing.
-      const mentorRes = repository.findSafeUserById(dbRow.mentorId).catch(() => null);
-      const countRes = repository.countEnrollments({ courseId: id }).catch(() => 0);
-      const lessonsRes = repository.listLessons(id).catch(() => []);
-      const [mentor, enrolledCount, lessons] = await Promise.all([mentorRes, countRes, lessonsRes]);
-      mentorName = mentor?.name ?? staticFallback?.mentor ?? "مدرس";
-      mentorBio = mentor?.bio ?? staticFallback?.mentorBio ?? "";
-      students = enrolledCount || staticFallback?.students || 0;
-      dbLessons = lessons;
-    }
-  } catch {
-    // DB unreachable — fall through to static
-  }
+  const mentorRes = repository
+    .findSafeUserById(dbRow.mentorId)
+    .catch(() => null);
+  const countRes = repository.countEnrollments({ courseId: dbRow.id }).catch(() => 0);
+  const lessonsRes = repository.listLessons(dbRow.id).catch(() => []);
+  const sectionsRes = repository.listSections(dbRow.id).catch(() => []);
+  const [mentor, enrolledCount, lessons, sections] = await Promise.all([
+    mentorRes,
+    countRes,
+    lessonsRes,
+    sectionsRes,
+  ]);
 
-  // If neither DB nor static has it, return null
-  if (!dbRow && !staticFallback) return null;
+  const sectionTitles = new Map(sections.map((s) => [s.id, s.title]));
 
-  const accent = ACCENTS.has(
-    (dbRow?.accent ?? staticFallback?.accent ?? "blue") as CourseDetail["accent"],
-  )
-    ? ((dbRow?.accent ?? staticFallback?.accent ?? "blue") as CourseDetail["accent"])
+  const mentorName = mentor?.name ?? "مدرس";
+  const accent = ACCENTS.has(dbRow.accent as CourseDetail["accent"])
+    ? (dbRow.accent as CourseDetail["accent"])
     : "blue";
 
-  // Build curriculum from DB lessons, falling back to static
-  const curriculum: CourseCurriculumItem[] =
-    dbLessons.length > 0
-      ? dbLessons.map((l) => ({
-          id: l.id,
-          title: l.title,
-          durationMinutes: l.durationMinutes,
-          free: l.isFree,
-        }))
-      : staticFallback?.curriculum ?? [];
+  // Order: sections in their sortOrder, then each section's lessons in
+  // their sortOrder; lessons without a section form a trailing «عمومی» group.
+  type LessonRow = Awaited<ReturnType<typeof repository.listLessons>>[number];
+  const lessonsBySection = new Map<string | null, LessonRow[]>();
+  for (const lesson of lessons) {
+    const key = lesson.sectionId ?? null;
+    const arr = lessonsBySection.get(key) ?? [];
+    arr.push(lesson);
+    lessonsBySection.set(key, arr);
+  }
+  const orderedLessons: LessonRow[] = [];
+  for (const section of [...sections].sort((a, b) => a.sortOrder - b.sortOrder)) {
+    const items = lessonsBySection.get(section.id);
+    if (items) orderedLessons.push(...items);
+  }
+  const orphans = lessonsBySection.get(null);
+  if (orphans) orderedLessons.push(...orphans);
+
+  const curriculum: CourseCurriculumItem[] = orderedLessons.map((l) => ({
+    id: l.id,
+    title: l.title,
+    durationMinutes: l.durationMinutes,
+    free: l.isFree,
+    sectionTitle: l.sectionId ? (sectionTitles.get(l.sectionId) ?? null) : null,
+  }));
+
+  const outcomes: CourseLearningOutcome[] = dbRow.outcomes.map((text, i) => ({
+    id: `o${i + 1}`,
+    text,
+  }));
+  const requirements: CourseRequirement[] = dbRow.requirements.map((text, i) => ({
+    id: `r${i + 1}`,
+    text,
+  }));
 
   return {
-    id: dbRow?.id ?? id,
-    title: dbRow?.title ?? staticFallback?.title ?? "دوره",
-    subtitle: dbRow?.subtitle ?? staticFallback?.subtitle ?? "",
-    longDescription:
-      staticFallback?.longDescription ?? dbRow?.description ?? "",
-    level: dbRow?.level ?? staticFallback?.level ?? "مقدماتی",
-    category: dbRow?.category ?? staticFallback?.category ?? "grammar",
-    mentor: mentorName || staticFallback?.mentor || "مدرس",
-    mentorBio: mentorBio || staticFallback?.mentorBio || "",
-    mentorInitial: (mentorName || staticFallback?.mentor || "م").charAt(0) || "م",
-    rating: dbRow?.rating ?? staticFallback?.rating ?? 0,
-    reviews: staticFallback?.reviews ?? 0,
-    students: students || staticFallback?.students || 0,
-    durationHours: dbRow?.durationHours ?? staticFallback?.durationHours ?? 0,
-    lessons: dbLessons.length || dbRow?.lessons || staticFallback?.lessons || 0,
-    language: staticFallback?.language ?? "فارسی + انگلیسی",
-    lastUpdated: staticFallback?.lastUpdated ?? "",
-    price: dbRow?.price ?? staticFallback?.price ?? null,
-    originalPrice:
-      dbRow?.originalPrice ?? staticFallback?.originalPrice ?? undefined,
-    bestseller: staticFallback?.bestseller ?? false,
+    id: dbRow.id,
+    slug: dbRow.slug,
+    url: `/courses/${dbRow.slug ?? dbRow.id}`,
+    published: dbRow.published,
+    title: dbRow.title,
+    subtitle: dbRow.subtitle,
+    longDescription: dbRow.longDescription ?? dbRow.description,
+    level: dbRow.level,
+    category: dbRow.category,
+    mentor: mentorName,
+    mentorBio: mentor?.bio ?? "",
+    mentorInitial: mentorName.charAt(0) || "؟",
+    rating: dbRow.rating,
+    reviews: dbRow.reviews,
+    students: enrolledCount,
+    durationHours: dbRow.durationHours,
+    lessons: lessons.length || dbRow.lessons,
+    language: "فارسی + انگلیسی",
+    lastUpdated: persianMonthYear(dbRow.updatedAt),
+    price: dbRow.price,
+    originalPrice: dbRow.originalPrice ?? undefined,
+    bestseller: dbRow.bestseller,
     accent,
-    glyph: dbRow?.glyph ?? staticFallback?.glyph ?? "📚",
-    outcomes: staticFallback?.outcomes ?? [],
-    requirements: staticFallback?.requirements ?? [],
+    glyph: dbRow.glyph,
+    outcomes,
+    requirements,
     curriculum,
-    // Only DB-backed courses can go through checkout / enrollment — a
-    // static-only editorial page must not render a payment form.
-    purchasable: dbRow != null,
   };
 }

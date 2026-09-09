@@ -22,6 +22,20 @@ const updateSchema = z.object({
   glyph: z.string().optional(),
   accent: z.string().optional(),
   published: z.boolean().optional(),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]+$/, "slug فقط حروف کوچک انگلیسی، عدد و خط تیره.")
+    .max(80)
+    .optional()
+    .nullable(),
+  longDescription: z.string().max(5000).optional().nullable(),
+  outcomes: z.array(z.string().min(1).max(300)).max(20).optional(),
+  requirements: z.array(z.string().min(1).max(300)).max(20).optional(),
+  reviews: z.number().int().min(0).optional(),
+  bestseller: z.boolean().optional(),
+  requireSequential: z.boolean().optional(),
 });
 
 async function getCourseHandler(
@@ -89,7 +103,19 @@ async function patchCourseHandler(
     return NextResponse.json({ error: first?.message ?? "ورودی نامعتبر." }, { status: 422 });
   }
 
-  const updated = await repository.updateCourse(id, parsed.data);
+  let updated: Awaited<ReturnType<typeof repository.updateCourse>>;
+  try {
+    updated = await repository.updateCourse(id, parsed.data);
+  } catch (err: unknown) {
+    // @unique slug collision must read as a form error, not a 500.
+    if (err && typeof err === "object" && "code" in err && (err as { code: string }).code === "P2002") {
+      return NextResponse.json(
+        { error: "نشانهٔ slug قبلاً برای دورهٔ دیگری استفاده شده است." },
+        { status: 409 },
+      );
+    }
+    throw err;
+  }
   await invalidateCache(publishedCoursesCacheKeys(), [
     CACHE_TAGS.courses,
     CACHE_TAGS.course(id),

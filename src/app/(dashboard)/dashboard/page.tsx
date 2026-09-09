@@ -6,6 +6,8 @@ import { DashboardOverview } from "@/features/dashboard/components/DashboardOver
 import { DashboardSkeleton } from "@/components/shared/Skeletons";
 import { getCachedRoleCounts, getCachedCountCourses, getCachedCountEnrollments, getCachedTotalRevenue } from "@/lib/db/queries";
 import { env } from "@/lib/env";
+import { PinnedAnnouncementBanner } from "@/components/dashboard/PinnedAnnouncementBanner";
+import { featureEnabled } from "@/lib/phases";
 
 /**
  * Dashboard home — role-aware stats + recent activity.
@@ -19,14 +21,27 @@ import { env } from "@/lib/env";
  *   - The Suspense boundary streams the rendered HTML as soon as
  *     data is ready; the skeleton stays in place during the wait.
  */
+type OverviewProps = React.ComponentProps<typeof DashboardOverview>;
+
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) return null;
 
   const role = user.role;
 
-  let stats: React.ComponentProps<typeof DashboardOverview>["stats"] = [];
-  let recentActivity: React.ComponentProps<typeof DashboardOverview>["recentActivity"] = [];
+  // Pinned announcement banner (best-effort: a DB blip must never blank the
+  // dashboard). Rendered above every role's overview.
+  let pinned: Awaited<ReturnType<typeof repository.findPinnedAnnouncement>> = null;
+  try {
+    pinned = await repository.findPinnedAnnouncement();
+  } catch {
+    pinned = null;
+  }
+
+  let stats: OverviewProps["stats"] = [];
+  let recentActivity: OverviewProps["recentActivity"] = [];
+  let chart: OverviewProps["chart"];
+  let quickActions: OverviewProps["quickActions"] = [];
 
   // Demo mode (no DB): don't let a failing query crash the page — show
   // sample stats so the dashboard is still explorable.
@@ -52,6 +67,24 @@ export default async function DashboardPage() {
               { label: "ثبت‌نام‌ها", value: "۳۱۲", accent: "amber" as const },
               { label: "درآمد کل (تومان)", value: "۹۶٬۰۰۰٬۰۰۰", accent: "green" as const },
             ];
+    chart = {
+      title: role === "STUDENT" ? "پیشرفت شما در دوره‌ها" : "ثبت‌نام ۶ ماه اخیر",
+      data:
+        role === "STUDENT"
+          ? [
+              { label: "گرامر A1", value: 64 },
+              { label: "مکالمه", value: 38 },
+              { label: "واژگان", value: 82 },
+            ]
+          : [
+              { label: "مهر", value: 18 },
+              { label: "آبان", value: 26 },
+              { label: "آذر", value: 31 },
+              { label: "دی", value: 24 },
+              { label: "بهمن", value: 41 },
+              { label: "اسفند", value: 37 },
+            ],
+    };
     recentActivity = [
       {
         id: "demo-1",
@@ -61,10 +94,20 @@ export default async function DashboardPage() {
         statusColor: "blue" as const,
       },
     ];
+    quickActions = defaultQuickActions(role);
     return (
-      <Suspense fallback={<DashboardSkeleton />}>
-        <DashboardOverview stats={stats} recentActivity={recentActivity} role={role} />
-      </Suspense>
+      <>
+        <PinnedAnnouncementBanner announcement={pinned} />
+        <Suspense fallback={<DashboardSkeleton />}>
+          <DashboardOverview
+            stats={stats}
+            recentActivity={recentActivity}
+            chart={chart}
+            quickActions={quickActions}
+            role={role}
+          />
+        </Suspense>
+      </>
     );
   }
 
@@ -102,6 +145,18 @@ export default async function DashboardPage() {
         statusColor: e.status === "COMPLETED" ? "green" : "blue",
       };
     });
+
+    // نمودار پیشرفت: تا ۵ دوره‌ی اخیر
+    chart = {
+      title: "پیشرفت شما در دوره‌ها (٪)",
+      data: enrollments
+        .slice(0, 5)
+        .map((e) => ({
+          label: (courseById.get(e.courseId)?.title ?? "—").slice(0, 12),
+          value: e.progress,
+        })),
+    };
+    quickActions = defaultQuickActions(role);
   } else if (role === "TEACHER") {
     // 3 queries, all in parallel.
     const [courses, grades, totalRevenue] = await Promise.all([
@@ -129,6 +184,7 @@ export default async function DashboardPage() {
       status: c.published ? "منتشرشده" : "پیش‌نویس",
       statusColor: c.published ? "green" : "amber",
     }));
+    quickActions = defaultQuickActions(role);
   } else {
     // ADMIN — 4 cached queries, all in parallel.
     const [roleCounts, courseCount, enrollmentCount, totalRevenue] = await Promise.all([
@@ -170,11 +226,75 @@ export default async function DashboardPage() {
         statusColor: e.status === "COMPLETED" ? "green" : e.status === "ACTIVE" ? "blue" : "amber",
       };
     });
+
+    // نمودار درآمد ۶ ماه اخیر (ادمین)
+    try {
+      const revenueByMonth = await repository.revenueByMonth();
+      chart = {
+        title: "درآمد ماهانه (تومان)",
+        data: revenueByMonth.slice(-6).map((r) => ({
+          label: r.month.slice(5),
+          value: r.total,
+        })),
+      };
+    } catch {
+      // DB not reachable — skip the chart rather than crash the page.
+    }
+    quickActions = defaultQuickActions(role);
   }
 
   return (
-    <Suspense fallback={<DashboardSkeleton />}>
-      <DashboardOverview stats={stats} recentActivity={recentActivity} role={role} />
-    </Suspense>
+    <>
+      <PinnedAnnouncementBanner announcement={pinned} />
+      <Suspense fallback={<DashboardSkeleton />}>
+        <DashboardOverview
+          stats={stats}
+          recentActivity={recentActivity}
+          chart={chart}
+          quickActions={quickActions}
+          role={role}
+        />
+      </Suspense>
+    </>
   );
+}
+
+/** دسترسی‌های سریع نقش‌محور — کمترین کلیک تا پرتکرارترین مقصدها.
+ *  آیتم‌های متعلق به قابلیتِ خاموشِ فاز، حذف می‌شوند. */
+function defaultQuickActions(role: string): OverviewProps["quickActions"] {
+  if (role === "STUDENT") {
+    const base = [
+      { label: "دوره‌های من", href: "/dashboard/courses", icon: "BookOpen" },
+      { label: "نمرات من", href: "/dashboard/grades", icon: "BarChart3" },
+    ];
+    const pro = [
+      { label: "گواهی‌نامه‌ها", href: "/dashboard/certificates", icon: "Award" },
+      { label: "پیام‌ها", href: "/dashboard/messages", icon: "MessageSquare" },
+    ];
+    return featureEnabled("certificates") ? [...base, ...pro] : base;
+  }
+  if (role === "TEACHER") {
+    const base = [
+      { label: "ثبت نمره", href: "/dashboard/grades", icon: "GraduationCap" },
+    ];
+    const pro = [
+      { label: "افزودن درس", href: "/dashboard/content", icon: "ClipboardList" },
+      { label: "درآمد", href: "/dashboard/finance", icon: "DollarSign" },
+      { label: "پیام‌ها", href: "/dashboard/messages", icon: "MessageSquare" },
+    ];
+    return featureEnabled("teacherContent") ? [...base, ...pro] : base;
+  }
+  if (!featureEnabled("adminPanel")) {
+    // فاز ۱ — ادمین فقط مانند یک کاربر عادی دید می‌کند
+    return [
+      { label: "دوره‌ها", href: "/dashboard/courses", icon: "BookOpen" },
+      { label: "نمرات", href: "/dashboard/grades", icon: "BarChart3" },
+    ];
+  }
+  return [
+    { label: "مدیریت کاربران", href: "/dashboard/users", icon: "Users" },
+    { label: "مدیریت دوره‌ها", href: "/dashboard/courses", icon: "BookOpen" },
+    { label: "گزارش‌ها", href: "/dashboard/reports", icon: "FileText" },
+    { label: "مالی", href: "/dashboard/finance", icon: "DollarSign" },
+  ];
 }

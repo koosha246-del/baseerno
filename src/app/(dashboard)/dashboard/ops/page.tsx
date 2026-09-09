@@ -73,8 +73,8 @@ export default async function OpsPage() {
   if (user.role !== "ADMIN") {
     return (
       <div className="flex flex-col items-center gap-3 py-20">
-        <ShieldCheck className="size-12 text-slate-600" />
-        <p className="text-slate-400">این صفحه فقط برای مدیران قابل دسترسی است.</p>
+        <ShieldCheck className="size-12 text-fg-muted" />
+        <p className="text-fg-secondary">این صفحه فقط برای مدیران قابل دسترسی است.</p>
       </div>
     );
   }
@@ -142,10 +142,10 @@ export default async function OpsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-white">عملیات</h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="text-2xl font-extrabold text-ink-900">عملیات</h1>
+        <p className="mt-1 text-sm text-fg-secondary">
           سلامت سرویسها و متریکهای لحظهای
-          <span className="ms-2 text-[0.65rem] text-slate-500">
+          <span className="ms-2 text-[0.65rem] text-fg-muted">
             (snapshot: {new Date(metrics.sampledAt).toLocaleTimeString("fa-IR")})
           </span>
         </p>
@@ -153,7 +153,7 @@ export default async function OpsPage() {
 
       {/* Dependency health — same checks as /api/health */}
       <div>
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-300">
+        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-fg-secondary">
           <Activity className="size-4 text-accent" />
           سلامت وابستگیها
         </h2>
@@ -194,7 +194,7 @@ export default async function OpsPage() {
 
       {/* Runtime counters */}
       <div>
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-300">
+        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-fg-secondary">
           <AlertTriangle className="size-4 text-accent" />
           متریکهای اخیر (از آخرین snapshot)
         </h2>
@@ -202,10 +202,10 @@ export default async function OpsPage() {
           {Object.entries(counterLabels).map(([key, label]) => (
             <div
               key={key}
-              className="rounded-xl border border-white/10 bg-slate-800/50 p-4"
+              className="rounded-xl border border-ink-900/10 bg-white p-4"
             >
-              <p className="text-xs text-slate-400">{label}</p>
-              <p className="mt-1 text-xl font-extrabold text-white" dir="ltr">
+              <p className="text-xs text-fg-secondary">{label}</p>
+              <p className="mt-1 text-xl font-extrabold text-ink-900" dir="ltr">
                 {toPersianDigits(metrics.counters[key] ?? 0)}
               </p>
             </div>
@@ -215,25 +215,25 @@ export default async function OpsPage() {
 
       {/* Load-test history */}
       <div>
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-300">
+        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-fg-secondary">
           <Gauge className="size-4 text-accent" />
           تاریخچه Load Test
           {loadRuns.length > 0 && (
-            <span className="rounded-full bg-white/5 px-2 py-0.5 text-[0.65rem] font-medium text-slate-400">
+            <span className="rounded-full bg-sand-100 px-2 py-0.5 text-[0.65rem] font-medium text-fg-secondary">
               {toPersianDigits(loadRuns.length)} اجرا
             </span>
           )}
         </h2>
-        <div className="rounded-xl border border-white/10 bg-slate-800/50 p-4">
+        <div className="rounded-xl border border-ink-900/10 bg-white p-4">
           <LoadTrendChart data={loadTrendData} />
           {latest && (
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="mt-3 text-xs text-fg-muted">
               آخرین اجرا: {formatDate(latest.createdAt, "datetime")} —{" "}
               {latest.pass ? "پاس" : "رد"} (browse p95:{" "}
               {toPersianDigits(latestBrowseP95 ?? "—")} ms)
             </p>
           )}
-          <div className="mt-4 border-t border-white/5 pt-3">
+          <div className="mt-4 border-t border-ink-900/5 pt-3">
             <Link
               href="/dashboard/ops/archive"
               className="inline-flex items-center gap-1.5 text-xs font-medium text-accent transition-colors hover:text-accent/80"
@@ -247,16 +247,16 @@ export default async function OpsPage() {
 
       {/* API SLO — 5-minute buckets from withRateLimit */}
       <div>
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-300">
+        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-fg-secondary">
           <Gauge className="size-4 text-accent" />
           SLO ی API (باکت‌های ۵ دقیقه‌ای)
-          <span className="rounded-full bg-white/5 px-2 py-0.5 text-[0.65rem] font-medium text-slate-400">
+          <span className="rounded-full bg-sand-100 px-2 py-0.5 text-[0.65rem] font-medium text-fg-secondary">
             ۲۴ ساعت اخیر
           </span>
         </h2>
-        <div className="rounded-xl border border-white/10 bg-slate-800/50 p-4">
+        <div className="rounded-xl border border-ink-900/10 bg-white p-4">
           <SloHeatmap buckets={sloBuckets} hours={24} />
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-3 text-xs text-fg-muted">
             مجموع ۲۴ ساعت: {toPersianDigits(sloTotals.requests)} درخواست · نرخ خطا{" "}
             {toPersianDigits(sloErrorRate.toFixed(1))}٪ — پوشش: route های
             rate-limited (withRateLimit).
@@ -266,19 +266,19 @@ export default async function OpsPage() {
 
       {/* Slowest Prisma queries */}
       <div>
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-300">
+        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-fg-secondary">
           <Database className="size-4 text-accent" />
           کندترین کوئریها
         </h2>
         {slowQueries.length === 0 ? (
-          <p className="rounded-xl border border-white/10 bg-slate-800/50 p-4 text-sm text-slate-400">
+          <p className="rounded-xl border border-ink-900/10 bg-white p-4 text-sm text-fg-secondary">
             هنوز کوئریای ثبت نشده.
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-white/10 bg-slate-800/50">
-            <table className="w-full text-sm text-slate-300">
+          <div className="overflow-x-auto rounded-xl border border-ink-900/10 bg-white">
+            <table className="w-full text-sm text-fg-secondary">
               <thead>
-                <tr className="border-b border-white/10 text-xs text-slate-400">
+                <tr className="border-b border-ink-900/10 text-xs text-fg-secondary">
                   <th className="px-4 py-3 text-right">کوئری</th>
                   <th className="px-4 py-3 text-right">تعداد</th>
                   <th className="px-4 py-3 text-right">میانگین</th>
@@ -290,7 +290,7 @@ export default async function OpsPage() {
                 {slowQueries.map(([key, h]) => (
                   <tr
                     key={key}
-                    className="border-b border-white/5 transition-colors hover:bg-white/[0.06]"
+                    className="border-b border-ink-900/5 transition-colors hover:bg-white/[0.06]"
                   >
                     <td className="px-4 py-3 font-mono text-xs" dir="ltr">
                       {key}

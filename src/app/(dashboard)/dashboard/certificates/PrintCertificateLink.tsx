@@ -17,7 +17,7 @@ export function PrintCertificateLink({ certificateId }: Props) {
   return (
     <Link
       href={`/dashboard/certificates/${certificateId}/print`}
-      className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:border-white/30 hover:bg-white/5"
+      className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-xs font-bold text-ink-900 transition-colors hover:border-white/30 hover:bg-sand-100"
     >
       <Printer className="size-3.5" />
       نسخه چاپی

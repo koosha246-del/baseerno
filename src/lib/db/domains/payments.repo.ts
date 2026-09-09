@@ -212,6 +212,17 @@ export async function findCertificateById(id: string) {
   return prisma.certificate.findUnique({ where: { id } });
 }
 
+/** Public verification lookup — joins owner + course for the /verify page. */
+export async function findCertificateByNumber(certificateNumber: string) {
+  return prisma.certificate.findFirst({
+    where: { certificateNumber },
+    include: {
+      user: { select: { name: true } },
+      course: { select: { id: true, title: true, slug: true } },
+    },
+  });
+}
+
 export async function issueCertificate(input: {
   userId: string;
   courseId: string;

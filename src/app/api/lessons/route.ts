@@ -8,11 +8,14 @@ import { RATE_LIMIT_PRESETS } from "@/lib/rate-limit";
 
 const schema = z.object({
   courseId: z.string().min(1),
+  sectionId: z.string().min(1).nullable().optional(),
   title: z.string().min(1, "عنوان درس الزامی است."),
-  type: z.enum(["video", "assignment"]).default("video"),
+  type: z.enum(["video", "text", "quiz", "assignment"]).default("video"),
+  videoUrl: z.string().max(2000).nullable().optional(),
   durationMinutes: z.number().min(1, "مدت باید حداقل ۱ دقیقه باشد."),
   sortOrder: z.number().optional(),
   isFree: z.boolean().optional(),
+  published: z.boolean().optional(),
 });
 
 async function listLessonsHandler(req: Request) {
@@ -81,7 +84,7 @@ async function createLessonHandler(req: Request) {
     return NextResponse.json({ error: first?.message ?? "ورودی نامعتبر." }, { status: 422 });
   }
 
-  const { courseId, title, type, durationMinutes, sortOrder, isFree } = parsed.data;
+  const { courseId, sectionId, title, type, videoUrl, durationMinutes, sortOrder, isFree, published } = parsed.data;
 
   const course = await repository.findCourseById(courseId);
   if (!course) {
@@ -92,15 +95,26 @@ async function createLessonHandler(req: Request) {
     return NextResponse.json({ error: "شما مدرس این دوره نیستید." }, { status: 403 });
   }
 
+  // An explicit sectionId must belong to the same course.
+  if (sectionId) {
+    const section = await repository.findSectionById(sectionId);
+    if (!section || section.courseId !== courseId) {
+      return NextResponse.json({ error: "فصل انتخاب‌شده معتبر نیست." }, { status: 422 });
+    }
+  }
+
   const lessonCount = await repository.countLessons(courseId);
 
   const lesson = await repository.createLesson({
     courseId,
+    sectionId: sectionId ?? null,
     title,
     type,
+    videoUrl: videoUrl ?? undefined,
     durationMinutes,
     sortOrder: sortOrder ?? lessonCount + 1,
     isFree,
+    published,
   });
 
   return NextResponse.json({ lesson }, { status: 201 });

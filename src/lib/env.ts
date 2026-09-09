@@ -109,6 +109,16 @@ const envSchema = z.object({
    * schedulers). When unset the cron endpoints fail closed (401).
    */
   CRON_SECRET: z.string().min(1).optional(),
+
+  /**
+   * Kavenegar SMS API key (Iranian SMS provider) for the login OTP flow.
+   * When unset, sendSms() runs in MOCK mode: the message is logged to the
+   * server console instead of being delivered — dev/test can complete the
+   * OTP flow by reading the log, and the API NEVER returns the code.
+   */
+  KAVENEGAR_API_KEY: z.string().optional(),
+  /** Kavenegar sender/line number (e.g. a service number or the "SMS" keyword line). */
+  SMS_FROM: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema> & {
@@ -227,6 +237,8 @@ function loadEnv(): Env {
     SEARCH_HOST: emptyToUndef(process.env.SEARCH_HOST),
     SEARCH_API_KEY: emptyToUndef(process.env.SEARCH_API_KEY),
     NEXT_PUBLIC_SITE_URL: normalizeUrl(emptyToUndef(process.env.NEXT_PUBLIC_SITE_URL)),
+    KAVENEGAR_API_KEY: emptyToUndef(process.env.KAVENEGAR_API_KEY),
+    SMS_FROM: emptyToUndef(process.env.SMS_FROM),
     NEXT_PUBLIC_GA_ID: emptyToUndef(process.env.NEXT_PUBLIC_GA_ID),
     LOAD_REGRESSION_EMAIL_THRESHOLD: process.env.LOAD_REGRESSION_EMAIL_THRESHOLD,
     CRON_SECRET: emptyToUndef(process.env.CRON_SECRET),

@@ -47,7 +47,7 @@ export function CertificateButton({ userId, courseId, enrollmentId }: Props) {
       onClick={issue}
       disabled={busy}
       title="صدور گواهی‌نامه برای این ثبت‌نام"
-      className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold text-slate-300 transition-colors hover:border-accent hover:text-white disabled:opacity-50"
+      className="flex items-center gap-1.5 rounded-lg border border-ink-900/10 px-3 py-1.5 text-xs font-bold text-fg-secondary transition-colors hover:border-accent hover:text-ink-900 disabled:opacity-50"
     >
       <Award className="size-3.5" />
       {busy ? "در حال صدور..." : "صدور گواهی"}

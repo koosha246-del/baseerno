@@ -27,8 +27,8 @@ export default async function ReportsPage() {
   if (user.role !== "ADMIN") {
     return (
       <div className="flex flex-col items-center gap-3 py-20">
-        <BarChart3 className="size-12 text-slate-600" />
-        <p className="text-slate-400">این صفحه فقط برای مدیران قابل دسترسی است.</p>
+        <BarChart3 className="size-12 text-fg-muted" />
+        <p className="text-fg-secondary">این صفحه فقط برای مدیران قابل دسترسی است.</p>
       </div>
     );
   }
@@ -59,10 +59,10 @@ export default async function ReportsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-white">گزارش‌ها</h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="text-2xl font-extrabold text-ink-900">گزارش‌ها</h1>
+        <p className="mt-1 text-sm text-fg-secondary">
           آمار و گزارش‌های کلی پلتفرم
-          <span className="ms-2 text-[0.65rem] text-slate-500">
+          <span className="ms-2 text-[0.65rem] text-fg-muted">
             (cache: 120s)
           </span>
         </p>

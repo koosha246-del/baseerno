@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -11,7 +10,6 @@ import {
   Wallet,
   Landmark,
   Loader2,
-  Store,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -46,12 +44,8 @@ export function CheckoutForm({ course }: CheckoutFormProps) {
       agreeTerms: false as unknown as true,
     },
   });
-
-  const selectedMethod = watch("paymentMethod");  const isFree = course.price == null || course.price === 0;
-  // The course has no row in the store database (static-only editorial
-  // catalog entry) — checkout/enrollment would always 404 there, so show
-  // an honest notice instead of a payment form that cannot succeed.
-  const inStore = course.purchasable !== false;
+  const selectedMethod = watch("paymentMethod");
+  const isFree = course.price == null || course.price === 0;
   const hasDiscount =
     course.originalPrice != null && !isFree && course.originalPrice > (course.price ?? 0);
   const discountAmount = hasDiscount
@@ -110,26 +104,6 @@ export function CheckoutForm({ course }: CheckoutFormProps) {
         console.error("Checkout error:", err.message);
         setFormError(err.message || "خطایی در فرآیند پرداخت رخ داد.");
       });
-  }
-
-  if (!inStore) {
-    return (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-app-border-subtle bg-surface p-8 text-center shadow-md">
-        <span className="flex size-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
-          <Store className="size-6" />
-        </span>
-        <h3 className="font-display text-lg font-bold text-fg-primary">
-          ثبت‌نام این دوره به‌زودی فعال می‌شود
-        </h3>
-        <p className="max-w-xs text-sm leading-relaxed text-fg-secondary">
-          این صفحه هنوز به فروشگاه متصل نشده. برای اطلاع از زمان شروع ثبت‌نام
-          یا کمک در انتخاب دوره، با پشتیبانی تماس بگیرید.
-        </p>
-        <Button asChild variant="outline" size="sm">
-          <Link href="/contact">تماس با پشتیبانی</Link>
-        </Button>
-      </div>
-    );
   }
 
   if (isSubmitSuccessful) {

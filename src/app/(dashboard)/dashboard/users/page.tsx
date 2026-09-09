@@ -1,9 +1,12 @@
 import { getCurrentUser } from "@/lib/auth/session";
+import { repository } from "@/lib/db/repository";
 import { toPersianDigits, formatDate } from "@/lib/format";
 import { StatCard } from "@/features/dashboard/components/StatCard";
 import { Pagination } from "@/components/shared/Pagination";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { CreateStudentForm } from "./CreateStudentForm";
+import { ResetPasswordButton } from "./ResetPasswordButton";
 import {
   getCachedRoleCounts,
   getCachedCountUsers,
@@ -26,8 +29,8 @@ export default async function UsersPage({ searchParams }: PageProps) {
   if (user.role !== "ADMIN") {
     return (
       <div className="flex flex-col items-center gap-3 py-20">
-        <Shield className="size-12 text-slate-600" />
-        <p className="text-slate-400">این صفحه فقط برای مدیران قابل دسترسی است.</p>
+        <Shield className="size-12 text-fg-muted" />
+        <p className="text-fg-secondary">این صفحه فقط برای مدیران قابل دسترسی است.</p>
       </div>
     );
   }
@@ -41,20 +44,26 @@ export default async function UsersPage({ searchParams }: PageProps) {
   const currentPage = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
   const skip = (currentPage - 1) * PAGE_SIZE;
 
-  // All three queries fire in parallel; counts hit the cached query
-  // layer (30s TTL) so a flurry of admin clicks doesn't re-aggregate.
-  const [counts, total, users] = await Promise.all([
+  // All queries fire in parallel; counts hit the cached query layer (30s
+  // TTL) so a flurry of admin clicks doesn't re-aggregate. The teacher list
+  // backs the CreateStudentForm's "assigned teacher" select.
+  const [counts, total, users, teacherRows] = await Promise.all([
     getCachedRoleCounts(),
     getCachedCountUsers(),
     getCachedUsersList(skip, PAGE_SIZE),
+    repository.listUsers({ role: "TEACHER", take: 100, orderBy: "name" }),
   ]);
 
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-white">مدیریت کاربران</h1>
-        <p className="mt-1 text-sm text-slate-400">لیست تمام کاربران پلتفرم</p>
+        <h1 className="text-2xl font-extrabold text-ink-900">مدیریت کاربران</h1>
+        <p className="mt-1 text-sm text-fg-secondary">لیست تمام کاربران پلتفرم</p>
       </div>
+
+      <CreateStudentForm
+        teachers={teacherRows.map((t) => ({ id: t.id, name: t.name }))}
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard label="دانش‌آموزان" value={toPersianDigits(counts.STUDENT)} icon={GraduationCap} accent="brand" />
@@ -62,14 +71,15 @@ export default async function UsersPage({ searchParams }: PageProps) {
         <StatCard label="مدیران" value={toPersianDigits(counts.ADMIN)} icon={Shield} accent="green" />
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-white/10 bg-slate-800/50">
-        <table className="w-full text-sm text-slate-300">
+      <div className="overflow-x-auto rounded-xl border border-ink-900/10 bg-white">
+        <table className="w-full text-sm text-fg-secondary">
           <thead>
-            <tr className="border-b border-white/10 text-xs text-slate-400">
+            <tr className="border-b border-ink-900/10 text-xs text-fg-secondary">
               <th className="px-4 py-3 text-right">نام</th>
-              <th className="px-4 py-3 text-right">ایمیل</th>
+              <th className="px-4 py-3 text-right">شناسه ورود</th>
               <th className="px-4 py-3 text-right">نقش</th>
               <th className="px-4 py-3 text-right">تاریخ عضویت</th>
+              <th className="px-4 py-3 text-right"><span className="sr-only">عملیات</span></th>
             </tr>
           </thead>
           <tbody>
@@ -79,29 +89,37 @@ export default async function UsersPage({ searchParams }: PageProps) {
               return (
                 <tr
                   key={u.id}
-                  className="border-b border-white/5 transition-colors hover:bg-white/[0.06]"
+                  className="border-b border-ink-900/5 transition-colors hover:bg-white/[0.06]"
                 >
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
-                      <div className="flex size-8 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">
+                      <div className="flex size-8 items-center justify-center rounded-full bg-accent text-xs font-bold text-ink-900">
                         {u.name.charAt(0)}
                       </div>
-                      <span className="font-medium text-white">{u.name}</span>
+                      <span className="font-medium text-ink-900">{u.name}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-3" dir="ltr">
-                    {u.email}
+                  <td className="px-4 py-3 text-xs" dir="ltr">
+                    {/* Admin-created students log in with their کد ملی;
+                        everyone else with email. Show the real username. */}
+                    {u.nationalId ?? u.email}
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge status={u.role}>{roleLabel}</StatusBadge>
                   </td>
                   <td className="px-4 py-3 text-xs">{formatDate(u.createdAt)}</td>
+                  <td className="px-4 py-3">
+                    {/* Resettable = non-admin accounts with a password. */}
+                    {u.role !== "ADMIN" ? (
+                      <ResetPasswordButton userId={u.id} userName={u.name} />
+                    ) : null}
+                  </td>
                 </tr>
               );
             })}
             {users.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-4 py-10">
+                <td colSpan={5} className="px-4 py-10">
                   <EmptyState
                     size="sm"
                     icon={Users}

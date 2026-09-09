@@ -39,6 +39,31 @@ export async function findCourseById(id: string) {
   return prisma.course.findUnique({ where: { id } });
 }
 
+/**
+ * Detail-page lookup: accepts either the SEO slug or a raw id, so old
+ * bookmarked/searched `/courses/<id>` URLs keep working after slugs roll
+ * out. findFirst (not findUnique) so the soft-delete extension filters
+ * trashed rows for both branches.
+ */
+export async function findCourseBySlugOrId(slugOrId: string) {
+  return prisma.course.findFirst({
+    where: {
+      OR: [{ slug: slugOrId }, { id: slugOrId }],
+    },
+  });
+}
+
+/** id+slug pairs of published courses — generateStaticParams/sitemap. */
+export async function listPublicCourseParams(): Promise<
+  Array<{ id: string; slug: string | null }>
+> {
+  return prisma.course.findMany({
+    where: { published: true },
+    select: { id: true, slug: true },
+    orderBy: { createdAt: "asc" },
+  });
+}
+
 export async function createCourse(input: {
   title: string;
   subtitle: string;
@@ -54,12 +79,25 @@ export async function createCourse(input: {
   published: boolean;
   rating?: number;
   mentorId: string;
+  requireSequential?: boolean;
+  slug?: string | null;
+  longDescription?: string | null;
+  outcomes?: string[];
+  requirements?: string[];
+  reviews?: number;
+  bestseller?: boolean;
 }) {
   return prisma.course.create({
     data: {
       title: input.title,
       subtitle: input.subtitle,
       description: input.description,
+      slug: input.slug ?? null,
+      longDescription: input.longDescription ?? null,
+      outcomes: input.outcomes ?? [],
+      requirements: input.requirements ?? [],
+      reviews: input.reviews ?? 0,
+      bestseller: input.bestseller ?? false,
       price: input.price,
       originalPrice: input.originalPrice ?? null,
       level: input.level,
@@ -71,16 +109,22 @@ export async function createCourse(input: {
       published: input.published,
       rating: input.rating ?? 0,
       mentorId: input.mentorId,
+      requireSequential: input.requireSequential ?? false,
     },
   });
 }
-
 export async function updateCourse(
   id: string,
   patch: Partial<{
     title: string;
     subtitle: string;
     description: string;
+    slug: string | null;
+    longDescription: string | null;
+    outcomes: string[];
+    requirements: string[];
+    reviews: number;
+    bestseller: boolean;
     price: number | null;
     originalPrice: number | null;
     level: string;
@@ -90,6 +134,7 @@ export async function updateCourse(
     glyph: string;
     accent: string;
     published: boolean;
+    requireSequential: boolean;
   }>,
 ) {
   return prisma.course.update({ where: { id }, data: patch });
@@ -120,7 +165,9 @@ export async function listLessons(courseId: string) {
   });
 }
 
-/** Public preview lessons — published + isFree, videoUrl stripped. */
+/** Public preview lessons — published + isFree, WITH videoUrl.
+ * Free means public: stripping the URL only broke the preview player
+ * without adding any protection (the lesson is free by definition). */
 export async function listFreeLessons(courseId: string) {
   const lessons = await prisma.lesson.findMany({
     where: { courseId, published: true, isFree: true },
@@ -131,6 +178,7 @@ export async function listFreeLessons(courseId: string) {
     courseId: l.courseId,
     title: l.title,
     type: l.type,
+    videoUrl: l.videoUrl,
     durationMinutes: l.durationMinutes,
     sortOrder: l.sortOrder,
     isFree: true,
@@ -151,6 +199,7 @@ export async function listLessonsForCourses(
   Array<{
     id: string;
     courseId: string;
+    sectionId: string | null;
     title: string;
     type: string;
     durationMinutes: number;
@@ -173,6 +222,7 @@ export async function findLessonById(id: string) {
 
 export async function createLesson(input: {
   courseId: string;
+  sectionId?: string | null;
   title: string;
   type?: string;
   videoUrl?: string;
@@ -184,6 +234,7 @@ export async function createLesson(input: {
   return prisma.lesson.create({
     data: {
       courseId: input.courseId,
+      sectionId: input.sectionId ?? null,
       title: input.title,
       type: input.type ?? "video",
       videoUrl: input.videoUrl ?? null,
@@ -201,6 +252,7 @@ export async function createLesson(input: {
 export async function updateLesson(
   id: string,
   patch: Partial<{
+    sectionId: string | null;
     title: string;
     type: string;
     videoUrl: string | null;

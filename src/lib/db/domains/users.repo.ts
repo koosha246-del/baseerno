@@ -1,5 +1,6 @@
 /**
- * Users domain — user CRUD, password resets, role counts.
+ * Users domain — user CRUD, password resets, role counts, login-identifier
+ * lookups (nationalId / phone / email) and SMS login OTP lifecycle.
  */
 import { prisma, toSafe } from "../prisma-client";
 import { type Role } from "@/generated/prisma/enums";
@@ -8,6 +9,21 @@ import type { SafeUser } from "../types";
 
 export async function findUserByEmail(email: string) {
   return prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+}
+
+/** Full user row by normalized national ID (admin-created students). */
+export async function findUserByNationalId(nationalId: string) {
+  return prisma.user.findFirst({ where: { nationalId } });
+}
+
+/**
+ * Full user row by phone. Stored phones are E.164 (+989…) but legacy seed
+ * rows kept 0912… forms — match both so a formatting difference can never
+ * produce a "not registered" answer for a real account (spec §5).
+ */
+export async function findUserByPhone(normalized: string) {
+  const legacy = normalized.startsWith("+98") ? "0" + normalized.slice(3) : normalized;
+  return prisma.user.findFirst({ where: { phone: { in: [normalized, legacy] } } });
 }
 
 export async function findUserById(id: string) {
@@ -24,7 +40,10 @@ export async function createUser(input: {
   email: string;
   passwordHash: string;
   role: Role;
-  phone?: string;
+  phone?: string | null;
+  nationalId?: string | null;
+  className?: string | null;
+  teacherId?: string | null;
 }): Promise<SafeUser> {
   const user = await prisma.user.create({
     data: {
@@ -33,9 +52,88 @@ export async function createUser(input: {
       passwordHash: input.passwordHash,
       role: input.role,
       phone: input.phone ?? null,
+      nationalId: input.nationalId ?? null,
+      className: input.className ?? null,
+      teacherId: input.teacherId ?? null,
     },
   });
   return toSafe(user);
+}
+
+/** First user matching ANY of the identifier fields (for login resolution). */
+export async function findUserByAnyIdentifier(
+  email?: string,
+  nationalId?: string,
+  phone?: string,
+) {
+  const or: Record<string, unknown>[] = [];
+  if (email) or.push({ email: email.toLowerCase() });
+  if (nationalId) or.push({ nationalId });
+  if (phone) {
+    const legacy = phone.startsWith("+98") ? "0" + phone.slice(3) : phone;
+    or.push({ phone: { in: [phone, legacy] } });
+  }
+  if (!or.length) return null;
+  return prisma.user.findFirst({ where: { OR: or } });
+}
+
+/* ─── SMS login OTP ─────────────────────────────────────────────── */
+
+/** SHA-256 of the raw code — OTPs are never stored in plaintext. */
+export function hashOtpCode(code: string): string {
+  return crypto.createHash("sha256").update(code).digest("hex");
+}
+
+export interface LoginOtpRow {
+  id: string;
+  userId: string;
+  codeHash: string;
+  expiresAt: Date;
+  used: boolean;
+  attempts: number;
+}
+
+export async function createLoginOtp(input: {
+  userId: string;
+  codeHash: string;
+  ttlMs: number;
+}): Promise<LoginOtpRow> {
+  return prisma.loginOtp.create({
+    data: {
+      userId: input.userId,
+      codeHash: input.codeHash,
+      expiresAt: new Date(Date.now() + input.ttlMs),
+    },
+    select: { id: true, userId: true, codeHash: true, expiresAt: true, used: true, attempts: true },
+  });
+}
+
+/** Newest unused, unexpired OTP for a user (the one a verify must match). */
+export async function findActiveLoginOtp(userId: string): Promise<LoginOtpRow | null> {
+  return prisma.loginOtp.findFirst({
+    where: { userId, used: false, expiresAt: { gt: new Date() } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, userId: true, codeHash: true, expiresAt: true, used: true, attempts: true },
+  });
+}
+
+export async function markLoginOtpUsed(id: string): Promise<void> {
+  await prisma.loginOtp.update({ where: { id }, data: { used: true } });
+}
+
+export async function bumpLoginOtpAttempts(id: string): Promise<void> {
+  await prisma.loginOtp.update({ where: { id }, data: { attempts: { increment: 1 } } });
+}
+
+export async function invalidateUserLoginOtps(userId: string): Promise<void> {
+  await prisma.loginOtp.updateMany({ where: { userId, used: false }, data: { used: true } });
+}
+
+/** Count of OTPs issued for a user in the last windowMs (per-phone budget). */
+export async function countRecentLoginOtps(userId: string, windowMs: number): Promise<number> {
+  return prisma.loginOtp.count({
+    where: { userId, createdAt: { gt: new Date(Date.now() - windowMs) } },
+  });
 }
 
 export async function listUsers(opts?: {
@@ -79,6 +177,28 @@ export async function updateUser(
 ): Promise<SafeUser | null> {
   try {
     const user = await prisma.user.update({ where: { id }, data: patch });
+    return toSafe(user);
+  } catch {
+    return null;
+  }
+}
+
+export async function updateTwoFactor(
+  id: string,
+  patch: { twoFactorSecret: string | null; twoFactorEnabled: boolean },
+): Promise<SafeUser | null> {
+  try {
+    const user = await prisma.user.update({
+      where: { id },
+      data: {
+        ...patch,
+        // Same revocation pattern as updatePassword: a 2FA config change
+        // invalidates every token issued before it. The route handler
+        // re-issues the current device's cookie with the returned
+        // tokenVersion, so only OTHER sessions get revoked.
+        tokenVersion: { increment: 1 },
+      },
+    });
     return toSafe(user);
   } catch {
     return null;

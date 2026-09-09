@@ -22,6 +22,21 @@ const createSchema = z.object({
   glyph: z.string().default("📚"),
   accent: z.string().default("blue"),
   published: z.boolean().default(true),
+  // Editorial fields (optional — a course without them still renders;
+  // longDescription falls back to description, url falls back to id).
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]+$/, "slug فقط حروف کوچک انگلیسی، عدد و خط تیره.")
+    .max(80)
+    .optional()
+    .nullable(),
+  longDescription: z.string().max(5000).optional().nullable(),
+  outcomes: z.array(z.string().min(1).max(300)).max(20).optional(),
+  requirements: z.array(z.string().min(1).max(300)).max(20).optional(),
+  reviews: z.number().int().min(0).default(0),
+  bestseller: z.boolean().default(false),
 });
 
 async function listCoursesHandler(req: Request) {
@@ -105,9 +120,22 @@ async function createCourseHandler(req: Request) {
 
   const course = await repository.createCourse({
     ...parsed.data,
+    slug: parsed.data.slug || null,
     rating: 0,
     mentorId: user.id,
+  }).catch((err: unknown) => {
+    // @unique slug violation → a clear Persian 409 instead of a raw 500.
+    if (err && typeof err === "object" && "code" in err && (err as { code: string }).code === "P2002") {
+      return null;
+    }
+    throw err;
   });
+  if (!course) {
+    return NextResponse.json(
+      { error: "نشانهٔ slug قبلاً برای دورهٔ دیگری استفاده شده است." },
+      { status: 409 },
+    );
+  }
   // Bust the Redis course-list keys AND the Next.js `courses` tag, plus
   // every per-query search cache entry (new course → searchable now).
   await invalidateCache(publishedCoursesCacheKeys(), [

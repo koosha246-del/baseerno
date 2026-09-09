@@ -15,6 +15,7 @@ async function main() {
   // users or re-seeding on a used database fails with P2003).
   await prisma.chatMessage.deleteMany();
   await prisma.conversation.deleteMany();
+  await prisma.lessonProgress.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.passwordReset.deleteMany();
   await prisma.message.deleteMany();
@@ -22,24 +23,13 @@ async function main() {
   await prisma.certificate.deleteMany();
   await prisma.grade.deleteMany();
   await prisma.enrollment.deleteMany();
+  await prisma.lessonProgress.deleteMany();
   await prisma.lesson.deleteMany();
   await prisma.course.deleteMany();
   await prisma.user.deleteMany();
 
   // ─── Users ─────────────────────────────────────────────────────
-  const student1 = await prisma.user.create({
-    data: {
-      id: "u_student_1",
-      name: "نیما رستگار",
-      email: "student@baseerno.ir",
-      passwordHash: "$2b$12$dfTRc448mCD/gx/Cg7vVs.xCPwjY7KiAHPKm/MJkSWILe8PnviaMO",
-      role: "STUDENT",
-      phone: "09120000001",
-      bio: "دانشجوی فن بیان، علاقه‌مند به سخنرانی حرفه‌ای.",
-      createdAt: daysAgo(120),
-    },
-  });
-
+  // Teachers first: students below reference teacherId (FK).
   const teacher1 = await prisma.user.create({
     data: {
       id: "u_teacher_1",
@@ -48,8 +38,25 @@ async function main() {
       passwordHash: "$2b$12$zGlwX4M67JYaDXr8IvQyH.4wpcS491t6K9k4qJ7vQh0p.4ikJuO62",
       role: "TEACHER",
       phone: "09120000002",
-      bio: "دکترای علوم ارتباطات، مدرس فن بیان با ۱۲ سال تجربه.",
+      bio: "مدرس زبان انگلیسی با ۱۲ سال تجربه تدریس کودکان و نوجوانان.",
       createdAt: daysAgo(300),
+    },
+  });
+
+  const student1 = await prisma.user.create({
+    data: {
+      id: "u_student_1",
+      name: "نیما رستگار",
+      email: "student@baseerno.ir",
+      passwordHash: "$2b$12$dfTRc448mCD/gx/Cg7vVs.xCPwjY7KiAHPKm/MJkSWILe8PnviaMO",
+      role: "STUDENT",
+      phone: "09120000001",
+      // کد ملی نمونه با checksum معتبر — ورود با نام کاربری در تست‌ها.
+      nationalId: "0084579129",
+      className: "پایه ۱۰ - دوره F1",
+      teacherId: "u_teacher_1",
+      bio: "زبان‌آموز انگلیسی، در مسیر یادگیری از صفر تا مکالمه.",
+      createdAt: daysAgo(120),
     },
   });
 
@@ -74,19 +81,10 @@ async function main() {
       passwordHash: "$2b$12$dfTRc448mCD/gx/Cg7vVs.xCPwjY7KiAHPKm/MJkSWILe8PnviaMO",
       role: "STUDENT",
       phone: "09120000011",
+      nationalId: "0401234568",
+      className: "پایه ۱۱ - دوره G2",
+      teacherId: "u_teacher_1",
       createdAt: daysAgo(80),
-    },
-  });
-
-  const student3 = await prisma.user.create({
-    data: {
-      id: "u_student_3",
-      name: "علی کریمی",
-      email: "ali@example.com",
-      passwordHash: "$2b$12$dfTRc448mCD/gx/Cg7vVs.xCPwjY7KiAHPKm/MJkSWILe8PnviaMO",
-      role: "STUDENT",
-      phone: "09120000012",
-      createdAt: daysAgo(45),
     },
   });
 
@@ -98,29 +96,65 @@ async function main() {
       passwordHash: "$2b$12$zGlwX4M67JYaDXr8IvQyH.4wpcS491t6K9k4qJ7vQh0p.4ikJuO62",
       role: "TEACHER",
       phone: "09120000022",
-      bio: "مدرس ارائه و ارتباطات سازمانی.",
+      bio: "مدرس گرامر و آمادگی آیلتس.",
       createdAt: daysAgo(250),
+    },
+  });
+
+  const student3 = await prisma.user.create({
+    data: {
+      id: "u_student_3",
+      name: "علی کریمی",
+      email: "ali@example.com",
+      passwordHash: "$2b$12$dfTRc448mCD/gx/Cg7vVs.xCPwjY7KiAHPKm/MJkSWILe8PnviaMO",
+      role: "STUDENT",
+      phone: "09120000012",
+      nationalId: "1593456786",
+      className: "پایه ۹ - دوره M1",
+      teacherId: "u_teacher_2",
+      createdAt: daysAgo(45),
     },
   });
 
   console.log(`  ✅ Users: ${student1.name}, ${teacher1.name}, ${admin1.name}, ${student2.name}, ${student3.name}, ${teacher2.name}`);
 
   // ─── Courses ───────────────────────────────────────────────────
+  // English-language catalog for Persian-speaking learners. The
+  // four existing ids (c_fundamentals/presentation/voice/leadership)
+  // are RETAINED because enrollments/grades/payments below reference
+  // them by id (FK ON DELETE RESTRICT) — titles/content are repointed
+  // to the new catalog; two skill courses were dropped so no row is
+  // orphaned. Prices line up with the seeded payments by design.
   const c1 = await prisma.course.create({
     data: {
       id: "c_fundamentals",
-      title: "مبانی فن بیان",
-      subtitle: "از صفر تا تسلط بر صحبت کردن در جمع",
-      description: "نقطه شروع ایده‌آل برای آشنایی با اصول اولیه فن بیان، تکنیک‌های تنفسی و ساختار ارائه مؤثر.",
+      slug: "english-zero",
+      title: "انگلیسی از صفر",
+      subtitle: "حروف الفبا، کلمات پایه و اولین جمله‌ها",
+      description: "نقطه شروع ایده‌آل برای کسی که از صفر مطلق می‌خواهد انگلیسی را با تصویر، صدا و فعالیت‌های کوتاه یاد بگیرد.",
+      longDescription:
+        "در این دوره با حروف، صداها و اولین واژه‌های کاربردی انگلیسی آشنا می‌شوید. هر درس با بازی، تصویر و تمرین صوتی پیش می‌رود تا یادگیری از همان جلسه اول لذت‌بخش و ملموس باشد. مناسب بچه‌ها و نوجوانانی که هیچ پیش‌زمینه‌ای ندارند.",
+      outcomes: [
+        "شناخت کامل حروف الفبا و صداهای پایه",
+        "ساختن اولین جمله‌های ساده انگلیسی",
+        "درک و به‌کارگیری حدود ۱۰۰ واژه کاربردی",
+        "اعتمادبه‌نفس در مکالمه‌های بسیار ساده",
+      ],
+      requirements: [
+        "هیچ پیش‌نیازی ندارد — از صفر مطلق شروع می‌شود",
+        "دسترسی به اینترنت برای ویدیوها و تمرین‌ها",
+      ],
+      reviews: 2148,
+      bestseller: true,
       mentorId: teacher1.id,
       price: 850000,
       originalPrice: 1200000,
-      level: "مقدماتی",
-      category: "speaking",
+      level: "مبتدی مطلق",
+      category: "grammar",
       durationHours: 18,
       lessons: 64,
       rating: 4.9,
-      glyph: "🎤",
+      glyph: "📘",
       accent: "violet",
       published: true,
       createdAt: daysAgo(200),
@@ -130,17 +164,32 @@ async function main() {
   const c2 = await prisma.course.create({
     data: {
       id: "c_presentation",
-      title: "استاد ارائه‌دهنده",
-      subtitle: "ساخت و اجرای ارائه‌های تأثیرگذار",
-      description: "دوره‌ای جامع برای حرفه‌ای شدن در ارائه؛ از طراحی اسلاید تا داستان‌گویی و مدیریت سوالات.",
+      slug: "grammar-a1",
+      title: "گرامر پایه A1",
+      subtitle: "زمان حال ساده، افعال to be، ضمایر",
+      description: "ساخت پایه‌ی گرامر انگلیسی؛ از فعل to be و ضمایر تا زمان حال ساده با مثال‌های واقعی و تمرین‌های فوری.",
+      longDescription:
+        "این دوره ستون‌های گرامر انگلیسی را می‌سازد: افعال to be، ضمایر فاعلی و مفعولی، زمان حال ساده و پرسشی. هر قاعده با ده‌ها مثال و تمرین تعاملی تثبیت می‌شود تا در گفتار و نوشتن طبیعی به کار رود.",
+      outcomes: [
+        "تسلط بر افعال to be و ضمایر",
+        "ساخت جمله‌های صحیح در زمان حال ساده",
+        "تشخیص و رفع خطاهای رایج گرامری",
+        "آماده‌سازی برای سطح A2",
+      ],
+      requirements: [
+        "آشنایی با حروف انگلیسی",
+        "پیشنهاد: گذراندن دوره «انگلیسی از صفر»",
+      ],
+      reviews: 1567,
+      bestseller: true,
       mentorId: teacher2.id,
       price: 1200000,
-      level: "متوسط",
-      category: "presentation",
+      level: "مقدماتی",
+      category: "grammar",
       durationHours: 24,
       lessons: 82,
       rating: 4.8,
-      glyph: "📊",
+      glyph: "✏️",
       accent: "pink",
       published: true,
       createdAt: daysAgo(180),
@@ -150,17 +199,32 @@ async function main() {
   const c3 = await prisma.course.create({
     data: {
       id: "c_voice",
-      title: "آواسازی حرفه‌ای صدا",
-      subtitle: "تکنیک‌های تنفسی و رسایی صدای جذاب",
-      description: "تکنیک‌های تخصصی برای زیباسازی، قدرتمندتر کردن و رسایی صدا.",
+      slug: "vocabulary-daily",
+      title: "واژگان روزمره",
+      subtitle: "۱۰۰۰ لغت پرکاربرد با مثال واقعی",
+      description: "دایره واژگان خود را با ۱۰۰۰ کلمه‌ی پرکاربرد در موقعیت‌های روزمره بسازید؛ با مثال، تصویر و مرور فاصله‌دار.",
+      longDescription:
+        "مهم‌ترین ۱۰۰۰ واژه‌ی انگلیسی در قالب موضوع‌های روزمره (خانواده، خرید، سفر، مدرسه) آموزش داده می‌شوند. هر واژه در جمله و با تلفظ صحیح تمرین می‌شود و مرور فاصله‌دار تضمین می‌کند که در حافظه بلندمدت بماند.",
+      outcomes: [
+        "یادگیری ۱۰۰۰ واژه‌ی پرکاربرد",
+        "به‌کارگیری لغات در جمله‌های واقعی",
+        "تقویت املا و تلفظ همزمان",
+        "افزایش روانی در درک مطلب",
+      ],
+      requirements: [
+        "سطح مقدماتی گرامر",
+        "حداقل آشنایی با حروف و صداها",
+      ],
+      reviews: 932,
+      bestseller: false,
       mentorId: teacher1.id,
       price: 980000,
-      level: "متوسط",
-      category: "voice",
+      level: "مقدماتی تا متوسط",
+      category: "vocabulary",
       durationHours: 16,
       lessons: 48,
       rating: 4.9,
-      glyph: "🎙️",
+      glyph: "📚",
       accent: "orchid",
       published: true,
       createdAt: daysAgo(160),
@@ -170,17 +234,32 @@ async function main() {
   const c4 = await prisma.course.create({
     data: {
       id: "c_leadership",
-      title: "سخنوری رهبران",
-      subtitle: "هوش هیجانی و اقناع در رهبری",
-      description: "برای رهبران و مدیرانی که می‌خواهند کلامشان الهام‌بخش باشد.",
+      slug: "ielts-prep",
+      title: "آمادگی آیلتس",
+      subtitle: "تکنیک‌های ۴ مهارت + آزمون شبیه‌سازی",
+      description: "برای هدف نمره‌های بالای آیلتس؛ هر چهار مهارت Listening, Reading, Writing, Speaking با تکنیک و آزمون شبیه‌سازی.",
+      longDescription:
+        "دوره‌ای فشرده و هدفمند برای آزمون آیلتس. تکنیک‌های هر چهار مهارت به‌صورت جدا آموزش داده می‌شود و با آزمون‌های شبیه‌سازی، زمان‌بندی و استراتژی جلسه‌ی آزمون را تمرین می‌کنید. مناسب داوطلبان آکادمیک و جنرال.",
+      outcomes: [
+        "تسلط بر تکنیک‌های هر چهار مهارت آیلتس",
+        "مدیریت زمان در جلسه‌ی آزمون",
+        "رفع خطاهای رایج Task 1 و Task 2",
+        "اعتمادبه‌نفس برای نمره‌ی هدف",
+      ],
+      requirements: [
+        "حداقل سطح B1/B2 در انگلیسی",
+        "آشنایی با ساختار آزمون آیلتس",
+      ],
+      reviews: 645,
+      bestseller: false,
       mentorId: teacher1.id,
       price: 1650000,
       level: "پیشرفته",
-      category: "speaking",
+      category: "ielts",
       durationHours: 28,
       lessons: 96,
       rating: 5.0,
-      glyph: "👑",
+      glyph: "🎯",
       accent: "amber",
       published: true,
       createdAt: daysAgo(90),
@@ -195,7 +274,7 @@ async function main() {
       {
         id: "l_1",
         courseId: c1.id,
-        title: "مقدمه: چرا فن بیان؟",
+        title: "مقدمه: حروف الفبای انگلیسی",
         type: "video",
         videoUrl: "https://www.youtube.com/embed/ScMzIvxBSi4",
         durationMinutes: 8,
@@ -206,7 +285,7 @@ async function main() {
       {
         id: "l_2",
         courseId: c1.id,
-        title: "تکنیک‌های تنفسی",
+        title: "صداهای پایه و تلفظ",
         type: "video",
         videoUrl: "https://www.youtube.com/embed/ScMzIvxBSi4",
         durationMinutes: 12,
@@ -217,7 +296,7 @@ async function main() {
       {
         id: "l_3",
         courseId: c1.id,
-        title: "ساختار یک ارائه",
+        title: "اولین کلمه‌ها و عبارت‌ها",
         type: "video",
         videoUrl: "https://www.youtube.com/embed/ScMzIvxBSi4",
         durationMinutes: 15,
@@ -228,7 +307,22 @@ async function main() {
     ],
   });
 
-  console.log("  ✅ Lessons: 3 created (first lesson free)");
+  console.log("  ✅ Lessons: 3 created for english-zero (first lesson free)");
+
+  // Grammar + vocabulary lessons for the remaining demo courses so the
+  // progress bar / completion gate have real content to work with.
+  await prisma.lesson.createMany({
+    data: [
+      { id: "l_4", courseId: c2.id, title: "افعال to be", type: "video", durationMinutes: 10, sortOrder: 1, isFree: true, published: true },
+      { id: "l_5", courseId: c2.id, title: "زمان حال ساده", type: "video", durationMinutes: 14, sortOrder: 2, published: true },
+      { id: "l_6", courseId: c2.id, title: "جمله‌های پرسشی", type: "video", durationMinutes: 12, sortOrder: 3, published: true },
+      { id: "l_7", courseId: c3.id, title: "واژگان خانواده", type: "video", durationMinutes: 9, sortOrder: 1, isFree: true, published: true },
+      { id: "l_8", courseId: c3.id, title: "اشیاء روزمره", type: "video", durationMinutes: 11, sortOrder: 2, published: true },
+      { id: "l_9", courseId: c3.id, title: "رنگ‌ها و اعداد", type: "video", durationMinutes: 8, sortOrder: 3, published: true },
+    ],
+  });
+
+  console.log("  ✅ Lessons: +6 across grammar/vocabulary courses");
 
   // ─── Enrollments ───────────────────────────────────────────────
   const e1 = await prisma.enrollment.create({
@@ -248,7 +342,7 @@ async function main() {
       id: "e_2",
       userId: student1.id,
       courseId: c2.id,
-      progress: 65,
+      progress: 67,
       status: "ACTIVE",
       enrolledAt: daysAgo(40),
     },
@@ -259,7 +353,7 @@ async function main() {
       id: "e_3",
       userId: student1.id,
       courseId: c3.id,
-      progress: 20,
+      progress: 33,
       status: "ACTIVE",
       enrolledAt: daysAgo(10),
     },
@@ -270,7 +364,7 @@ async function main() {
       id: "e_4",
       userId: student2.id,
       courseId: c1.id,
-      progress: 80,
+      progress: 67,
       status: "ACTIVE",
       enrolledAt: daysAgo(50),
     },
@@ -281,13 +375,32 @@ async function main() {
       id: "e_5",
       userId: student3.id,
       courseId: c3.id,
-      progress: 35,
+      progress: 33,
       status: "ACTIVE",
       enrolledAt: daysAgo(30),
     },
   });
 
   console.log(`  ✅ Enrollments: 5 created`);
+
+  // ─── Lesson progress rows (source of the Enrollment.progress above) ─
+  // e_1: all 3 english-zero lessons → 100% (matches cert_1 + the
+  // teacher certificate 100%-gate). Others mirror their stored percent.
+  await prisma.lessonProgress.createMany({
+    data: [
+      { userId: student1.id, lessonId: "l_1", courseId: c1.id, completedAt: daysAgo(95) },
+      { userId: student1.id, lessonId: "l_2", courseId: c1.id, completedAt: daysAgo(75) },
+      { userId: student1.id, lessonId: "l_3", courseId: c1.id, completedAt: daysAgo(62) },
+      { userId: student2.id, lessonId: "l_1", courseId: c1.id, completedAt: daysAgo(45) },
+      { userId: student2.id, lessonId: "l_2", courseId: c1.id, completedAt: daysAgo(30) },
+      { userId: student1.id, lessonId: "l_4", courseId: c2.id, completedAt: daysAgo(35) },
+      { userId: student1.id, lessonId: "l_5", courseId: c2.id, completedAt: daysAgo(20) },
+      { userId: student1.id, lessonId: "l_7", courseId: c3.id, completedAt: daysAgo(8) },
+      { userId: student3.id, lessonId: "l_7", courseId: c3.id, completedAt: daysAgo(25) },
+    ],
+  });
+
+  console.log(`  ✅ LessonProgress: 9 rows (consistent with enrollment %)`);
 
   // ─── Grades ────────────────────────────────────────────────────
   await prisma.grade.create({
@@ -297,7 +410,7 @@ async function main() {
       courseId: c1.id,
       enrollmentId: e1.id,
       score: 18.5,
-      feedback: "پیشرفت عالی در کنترل صدا و زبان بدن.",
+      feedback: "پیشرفت عالی در تلفظ و جمله‌سازی.",
       gradedAt: daysAgo(58),
       teacherId: teacher1.id,
     },

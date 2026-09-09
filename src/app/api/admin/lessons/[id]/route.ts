@@ -10,7 +10,8 @@ import { CACHE_TAGS, publishedCoursesCacheKeys } from "@/lib/cache-tags";
 
 const updateLessonSchema = z.object({
   title: z.string().min(1).max(200).optional(),
-  type: z.enum(["video", "text", "quiz"]).optional(),
+  sectionId: z.string().min(1).nullable().optional(),
+  type: z.enum(["video", "text", "quiz", "assignment"]).optional(),
   videoUrl: z.string().url().nullish(),
   durationMinutes: z.number().min(1).max(600).optional(),
   sortOrder: z.number().min(0).optional(),
@@ -74,6 +75,7 @@ async function updateLessonHandler(
 
     const patch: Parameters<typeof repository.updateLesson>[1] = {};
     if (parsed.data.title !== undefined) patch.title = parsed.data.title;
+    if (parsed.data.sectionId !== undefined) patch.sectionId = parsed.data.sectionId;
     if (parsed.data.type !== undefined) patch.type = parsed.data.type;
     if (parsed.data.videoUrl !== undefined) patch.videoUrl = parsed.data.videoUrl;
     if (parsed.data.durationMinutes !== undefined) patch.durationMinutes = parsed.data.durationMinutes;

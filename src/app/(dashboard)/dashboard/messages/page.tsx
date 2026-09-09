@@ -53,8 +53,8 @@ export default async function MessagesPage() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold text-white">پیام‌ها</h1>
-          <p className="mt-1 text-sm text-slate-400">پیام‌های دریافتی و ارسالی</p>
+          <h1 className="text-2xl font-extrabold text-ink-900">پیام‌ها</h1>
+          <p className="mt-1 text-sm text-fg-secondary">پیام‌های دریافتی و ارسالی</p>
         </div>
         <SendMessageForm
           currentUserId={user.id}

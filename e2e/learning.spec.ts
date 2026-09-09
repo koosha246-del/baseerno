@@ -11,28 +11,29 @@ test.describe("Learning flow (enrolled student)", () => {
   test("student opens an enrolled course and watches the free lesson", async ({ page }) => {
     // 1. Login with the seeded student account
     await page.goto("/login");
-    await page.fill('input[type="email"]', "student@baseerno.ir");
+    await page.fill('#login-username', "student@baseerno.ir");
     await page.fill('input[type="password"]', "123456");
     await page.click('button[type="submit"]');
     await page.waitForURL("**/dashboard", { timeout: 10000 });
     await expect(page.locator("text=داشبورد")).toBeVisible();
 
-    // 2. Open the learn page of the enrolled course (DB id c_fundamentals)
+    // 2. Open the learn page of the enrolled course (legacy id still
+    //    resolves — slug-or-id lookup)
     await page.goto("/courses/c_fundamentals/learn");
-    await expect(page.locator("h2")).toContainText("مبانی فن بیان");
+    await expect(page.locator("h2")).toContainText("انگلیسی از صفر");
 
     // 3. The first (free) lesson is auto-selected and its video renders.
     //    Use getByRole so we target the sidebar button (the title also
     //    appears in the active-lesson h1, which would trip strict mode).
     await expect(
-      page.getByRole("button", { name: /مقدمه: چرا فن بیان/ }),
+      page.getByRole("button", { name: /مقدمه: حروف الفبای انگلیسی/ }),
     ).toBeVisible({ timeout: 10000 });
-    await expect(page.locator("h1")).toContainText("مقدمه: چرا فن بیان؟");
+    await expect(page.locator("h1")).toContainText("مقدمه: حروف الفبای انگلیسی");
     await expect(page.locator("iframe")).toBeVisible();
 
     // 4. Switching lessons works
-    await page.getByRole("button", { name: /تکنیک‌های تنفسی/ }).click();
-    await expect(page.locator("h1")).toContainText("تکنیک‌های تنفسی");
+    await page.getByRole("button", { name: /صداهای پایه و تلفظ/ }).click();
+    await expect(page.locator("h1")).toContainText("صداهای پایه و تلفظ");
   });
 
   test("learn page redirects unauthenticated visitors to login", async ({ page }) => {

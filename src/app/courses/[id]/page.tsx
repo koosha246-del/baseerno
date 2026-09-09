@@ -20,19 +20,25 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { toPersianDigits } from "@/lib/format";
 import { siteConfig } from "@/config/site";
-import { ldJson, buildCourseLd, buildBreadcrumbLd } from "@/lib/seo";
-import { courseDetailIds } from "@/features/course-detail/constants";
+import { ldJson, buildCourseLd, buildBreadcrumbLd, OG_IMAGE } from "@/lib/seo";
 import { mapDbCourseDetail } from "@/features/course-detail/courseDetailMapper";
 import { CourseCurriculum } from "@/features/course-detail/components/CourseCurriculum";
 import { CheckoutForm } from "@/features/course-detail/components/CheckoutForm";
 
 /**
- * Statically pre-render the editorial (static-catalog) course pages. DB
- * courses render on demand (`dynamicParams` defaults to true) and are
- * then ISR-cached like any other id.
+ * Pre-render every PUBLISHED course at its canonical (slug, else id) path.
+ * `dynamicParams` stays true, so courses published after the build render
+ * on demand and are then ISR-cached. An unreachable/empty DB yields `[]` —
+ * the build never depends on the database (degrade-gracefully contract).
  */
-export function generateStaticParams() {
-  return courseDetailIds.map((id) => ({ id }));
+export async function generateStaticParams() {
+  try {
+    const { repository } = await import("@/lib/db/repository");
+    const rows = await repository.listPublicCourseParams();
+    return rows.map((r) => ({ id: r.slug ?? r.id }));
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -48,27 +54,33 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  // DB first with static-catalog fallback — DB ids (c_*) must resolve
-  // here too or every catalog/search link lands on a 404 metadata page.
-  const course = await mapDbCourseDetail(id);
-  if (!course) return {};
+  // Single source of truth: the database — slug or id both resolve.
+  const course = await mapDbCourseDetail(id).catch(() => null);
+  // Drafts get no metadata (page renders 404) so they can't leak into SERPs.
+  if (!course || !course.published) return {};
   return {
     title: course.title,
     description: course.subtitle,
     alternates: {
-      canonical: `/courses/${id}`,
+      canonical: course.url,
     },
     openGraph: {
       type: "article",
-      url: `${siteConfig.url}/courses/${id}`,
+      url: `${siteConfig.url}${course.url}`,
       title: `${course.title} | ${siteConfig.name}`,
       description: course.subtitle,
       siteName: siteConfig.name,
+      // Course detail hand-rolls its OG block (type:article), so it does NOT
+      // inherit buildPageMetadata's image — without this line shared course
+      // links render blank on WhatsApp/Telegram. CourseDetail has no cover
+      // field yet, so every course shares the site default card.
+      images: [{ url: OG_IMAGE, alt: course.title }],
     },
     twitter: {
       card: "summary_large_image",
       title: `${course.title} | ${siteConfig.name}`,
       description: course.subtitle,
+      images: [OG_IMAGE],
     },
   };
 }
@@ -87,11 +99,15 @@ export default async function CourseDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  // DB first, static catalog fallback (see mapDbCourseDetail). Resolves
-  // both editorial ids (fundamentals, …) and DB row ids (c_fundamentals,
-  // …) so catalog/search links never 404 on a populated database.
-  const course = await mapDbCourseDetail(id);
-  if (!course) notFound();
+  // DB is the single source of truth; a missing/unreachable DB 404s via
+  // the catch below (checkout.ts likewise refuses drafts — 404 not 403).
+  let course: Awaited<ReturnType<typeof mapDbCourseDetail>>;
+  try {
+    course = await mapDbCourseDetail(id);
+  } catch {
+    notFound();
+  }
+  if (!course || !course.published) notFound();
 
   return (
     <main id="main-content" className="bg-surface-muted pb-20 pt-[calc(var(--header-h)+1.5rem)]">
@@ -120,7 +136,7 @@ export default async function CourseDetailPage({
             buildBreadcrumbLd([
               { name: "خانه", url: siteConfig.url },
               { name: "دوره‌ها", url: `${siteConfig.url}/#courses` },
-              { name: course.title, url: `${siteConfig.url}/courses/${id}` },
+              { name: course.title, url: `${siteConfig.url}${course.url}` },
             ])
           ),
         }}
@@ -226,7 +242,8 @@ export default async function CourseDetailPage({
             </section>
 
             {/* Curriculum */}
-            <CourseCurriculum curriculum={course.curriculum} />
+            <CourseCurriculum curriculum={course.curriculum} courseId={course.id} />
+
 
             {/* Requirements */}
             <section className="flex flex-col gap-3">

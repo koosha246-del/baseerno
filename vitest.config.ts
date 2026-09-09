@@ -20,6 +20,13 @@ export default defineConfig({
     // DATABASE_URL is absent (local dev), and run in CI where the
     // postgres service is provisioned (see .github/workflows/ci.yml).
     testTimeout: 30_000,
+    // Windows stability: under the default `threads` pool the jsdom-heavy
+    // suite intermittently died with "Timeout waiting for worker to
+    // respond" (10 errors in a full local run). `forks` gives each test
+    // file its own process — slower to start but far more reliable, and
+    // the longer teardown window absorbs slow jsdom cleanup on HDDs.
+    pool: "forks",
+    teardownTimeout: 30_000,
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],

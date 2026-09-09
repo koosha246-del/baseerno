@@ -8,6 +8,8 @@ export interface CourseCurriculumItem {
   durationMinutes: number;
   /** Whether the lesson is free to preview. */
   free?: boolean;
+  /** Section/chapter title this lesson belongs to (null = «عمومی»). */
+  sectionTitle?: string | null;
 }
 
 export interface CourseLearningOutcome {
@@ -23,6 +25,12 @@ export interface CourseRequirement {
 export interface CourseDetail {
   /** Matches the catalog Course.id. */
   id: string;
+  /** SEO url fragment ("/courses/<slug>"); null on pre-slug rows (id URL). */
+  slug: string | null;
+  /** Canonical detail path: /courses/<slug ?? id>. */
+  url: string;
+  /** Draft rows are hidden from the public detail page (404). */
+  published: boolean;
   title: string;
   subtitle: string;
   longDescription: string;
@@ -41,16 +49,16 @@ export interface CourseDetail {
   price: number | null;
   originalPrice?: number;
   bestseller?: boolean;
+  /**
+   * Whether this course exists in the store database and can actually be
+   * purchased/enrolled. Static editorial catalog entries set `false` so the
+   * UI shows an honest notice instead of a payment form that would 404.
+   * Defaults to true when omitted.
+   */
+  purchasable?: boolean;
   accent: "violet" | "pink" | "orchid" | "amber" | "blue";
   glyph: string;
   outcomes: CourseLearningOutcome[];
   requirements: CourseRequirement[];
   curriculum: CourseCurriculumItem[];
-  /**
-   * False when the course exists only in the static editorial catalog and
-   * has no matching row in the store database — payments/enrollments can
-   * only be created against DB rows, so CheckoutForm must not offer a form
-   * that could only fail. Set by `mapDbCourseDetail`.
-   */
-  purchasable?: boolean;
 }

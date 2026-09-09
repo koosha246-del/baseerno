@@ -41,8 +41,8 @@ export default async function FinancePage({ searchParams }: PageProps) {
     return (
       <div className="flex flex-col gap-6">
         <div>
-          <h1 className="text-2xl font-extrabold text-white">پرداخت‌ها</h1>
-          <p className="mt-1 text-sm text-slate-400">سابقه پرداخت‌های شما</p>
+          <h1 className="text-2xl font-extrabold text-ink-900">پرداخت‌ها</h1>
+          <p className="mt-1 text-sm text-fg-secondary">سابقه پرداخت‌های شما</p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -55,11 +55,11 @@ export default async function FinancePage({ searchParams }: PageProps) {
           {payments.map((p) => (
             <div
               key={p.id}
-              className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-800/50 px-5 py-4 transition-colors hover:border-white/20 hover:bg-slate-800"
+              className="flex items-center justify-between rounded-xl border border-ink-900/10 bg-white px-5 py-4 transition-colors hover:border-white/20 hover:bg-surface"
             >
               <div className="flex flex-col">
-                <span className="text-sm font-semibold text-white">{formatToman(p.amount)}</span>
-                <span className="text-xs text-slate-400">
+                <span className="text-sm font-semibold text-ink-900">{formatToman(p.amount)}</span>
+                <span className="text-xs text-fg-secondary">
                   {p.method} · {formatDate(p.createdAt)}
                 </span>
               </div>
@@ -93,8 +93,8 @@ export default async function FinancePage({ searchParams }: PageProps) {
     return (
       <div className="flex flex-col gap-6">
         <div>
-          <h1 className="text-2xl font-extrabold text-white">درآمد</h1>
-          <p className="mt-1 text-sm text-slate-400">درآمد حاصل از دوره‌های شما</p>
+          <h1 className="text-2xl font-extrabold text-ink-900">درآمد</h1>
+          <p className="mt-1 text-sm text-fg-secondary">درآمد حاصل از دوره‌های شما</p>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <StatCard label="کل درآمد" value={formatToman(revenue)} icon={DollarSign} accent="brand" />
@@ -111,7 +111,7 @@ export default async function FinancePage({ searchParams }: PageProps) {
             accent="amber"
           />
         </div>
-        <div className="text-xs text-slate-500">
+        <div className="text-xs text-fg-muted">
           فقط تراکنش‌های دوره‌های شما نمایش داده می‌شود. از {toPersianDigits(courses.length)} دوره شما.
         </div>
       </div>
@@ -148,8 +148,8 @@ export default async function FinancePage({ searchParams }: PageProps) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-white">مالی و درآمد</h1>
-        <p className="mt-1 text-sm text-slate-400">خلاصه مالی کل پلتفرم</p>
+        <h1 className="text-2xl font-extrabold text-ink-900">مالی و درآمد</h1>
+        <p className="mt-1 text-sm text-fg-secondary">خلاصه مالی کل پلتفرم</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
@@ -168,10 +168,10 @@ export default async function FinancePage({ searchParams }: PageProps) {
         />
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-white/10 bg-slate-800/50">
-        <table className="w-full text-sm text-slate-300">
+      <div className="overflow-x-auto rounded-xl border border-ink-900/10 bg-white">
+        <table className="w-full text-sm text-fg-secondary">
           <thead>
-            <tr className="border-b border-white/10 text-xs text-slate-400">
+            <tr className="border-b border-ink-900/10 text-xs text-fg-secondary">
               <th className="px-4 py-3 text-right">کاربر</th>
               <th className="px-4 py-3 text-right">مبلغ</th>
               <th className="px-4 py-3 text-right">روش</th>
@@ -183,9 +183,9 @@ export default async function FinancePage({ searchParams }: PageProps) {
             {allPayments.map((p) => (
               <tr
                 key={p.id}
-                className="border-b border-white/5 transition-colors hover:bg-white/[0.06]"
+                className="border-b border-ink-900/5 transition-colors hover:bg-white/[0.06]"
               >
-                <td className="px-4 py-3 font-medium text-white">
+                <td className="px-4 py-3 font-medium text-ink-900">
                   {usersById.get(p.userId)?.name ?? "—"}
                 </td>
                 <td className="px-4 py-3">{formatToman(p.amount)}</td>

@@ -16,7 +16,10 @@ test.describe("Course checkout flow", () => {
 
   test("course detail page loads", async ({ page }) => {
     await page.goto("/courses/fundamentals");
-    await expect(page.locator("h1")).toContainText("مبانی فن بیان");
+    // Legacy editorial id 308-redirects to the canonical slug page whose
+    // content now comes from the seeded DB row ("انگلیسی از صفر").
+    await expect(page).toHaveURL(/\/courses\/english-zero/);
+    await expect(page.locator("h1")).toContainText("انگلیسی از صفر");
     await expect(page.locator("text=ثبت‌نام")).toBeVisible();
   });
 

@@ -48,7 +48,7 @@ async function StudentCourses({ userId }: { userId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-extrabold text-white">دوره‌های من</h1>
+      <h1 className="text-2xl font-extrabold text-ink-900">دوره‌های من</h1>
       {enrollments.length === 0 ? (
         <EmptyState
           icon={BookOpen}
@@ -64,18 +64,18 @@ async function StudentCourses({ userId }: { userId: string }) {
             return (
               <div
                 key={e.id}
-                className="rounded-xl border border-white/10 bg-slate-800/50 p-5 transition-colors hover:border-white/20 hover:bg-slate-800"
+                className="rounded-xl border border-ink-900/10 bg-white p-5 transition-colors hover:border-white/20 hover:bg-surface"
               >
                 <div className="mb-3 flex items-center gap-2">
                   <span className="text-3xl">{course.glyph}</span>
                   <div className="flex flex-col">
-                    <h3 className="text-sm font-bold text-white">{course.title}</h3>
-                    <span className="text-xs text-slate-400">{course.level}</span>
+                    <h3 className="text-sm font-bold text-ink-900">{course.title}</h3>
+                    <span className="text-xs text-fg-secondary">{course.level}</span>
                   </div>
                 </div>
 
                 <div className="mb-2">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
+                  <div className="flex items-center justify-between text-xs text-fg-secondary">
                     <span>پیشرفت</span>
                     <span>{toPersianDigits(e.progress)}%</span>
                   </div>
@@ -89,7 +89,7 @@ async function StudentCourses({ userId }: { userId: string }) {
 
                 {grade ? (
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="text-slate-400">نمره:</span>
+                    <span className="text-fg-secondary">نمره:</span>
                     <span className="font-bold text-green-400">
                       {toPersianDigits(grade.score)} از ۲۰
                     </span>
@@ -108,7 +108,7 @@ async function StudentCourses({ userId }: { userId: string }) {
                     learn page (and AI tutor) is unreachable for students. */}
                 <Link
                   href={`/courses/${course.id}/learn`}
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-accent-hover"
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-ink-900 transition-colors hover:bg-accent-hover"
                 >
                   <PlayCircle className="size-4" />
                   {e.progress > 0 ? "ادامه دوره" : "شروع دوره"}
@@ -130,23 +130,23 @@ async function TeacherCourses({ userId }: { userId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-extrabold text-white">کلاس‌های من</h1>
+      <h1 className="text-2xl font-extrabold text-ink-900">کلاس‌های من</h1>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {courses.map((c) => {
           const studentCount = counts.get(c.id) ?? 0;
           return (
             <div
               key={c.id}
-              className="rounded-xl border border-white/10 bg-slate-800/50 p-5"
+              className="rounded-xl border border-ink-900/10 bg-white p-5"
             >
               <div className="mb-3 flex items-center gap-2">
                 <span className="text-3xl">{c.glyph}</span>
                 <div className="flex flex-col">
-                  <h3 className="text-sm font-bold text-white">{c.title}</h3>
-                  <span className="text-xs text-slate-400">{c.level} · {toPersianDigits(c.durationHours)} ساعت</span>
+                  <h3 className="text-sm font-bold text-ink-900">{c.title}</h3>
+                  <span className="text-xs text-fg-secondary">{c.level} · {toPersianDigits(c.durationHours)} ساعت</span>
                 </div>
               </div>
-              <div className="flex items-center gap-3 text-xs text-slate-400">
+              <div className="flex items-center gap-3 text-xs text-fg-secondary">
                 <span>{toPersianDigits(studentCount)} دانشجو</span>
                 <span>·</span>
                 <span>{toPersianDigits(c.lessons)} درس</span>
@@ -157,7 +157,7 @@ async function TeacherCourses({ userId }: { userId: string }) {
                 </StatusBadge>
                 <Link
                   href="/dashboard/content"
-                  className="ms-auto rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold text-slate-300 transition-colors hover:border-accent hover:text-white"
+                  className="ms-auto rounded-lg border border-ink-900/10 px-3 py-1.5 text-xs font-bold text-fg-secondary transition-colors hover:border-accent hover:text-ink-900"
                 >
                   مدیریت محتوا
                 </Link>
@@ -174,11 +174,11 @@ async function AdminCourses() {
   const courses = await repository.listCourses();
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-extrabold text-white">مدیریت دوره‌ها</h1>
-      <div className="overflow-x-auto rounded-xl border border-white/10 bg-slate-800/50">
-        <table className="w-full text-sm text-slate-300">
+      <h1 className="text-2xl font-extrabold text-ink-900">مدیریت دوره‌ها</h1>
+      <div className="overflow-x-auto rounded-xl border border-ink-900/10 bg-white">
+        <table className="w-full text-sm text-fg-secondary">
           <thead>
-            <tr className="border-b border-white/10 text-xs text-slate-400">
+            <tr className="border-b border-ink-900/10 text-xs text-fg-secondary">
               <th className="px-4 py-3 text-right">دوره</th>
               <th className="px-4 py-3 text-right">مدرس</th>
               <th className="px-4 py-3 text-right">قیمت</th>
@@ -189,9 +189,9 @@ async function AdminCourses() {
             {courses.map((c) => (
               <tr
                 key={c.id}
-                className="border-b border-white/5 transition-colors hover:bg-white/[0.06]"
+                className="border-b border-ink-900/5 transition-colors hover:bg-white/[0.06]"
               >
-                <td className="px-4 py-3 font-medium text-white">
+                <td className="px-4 py-3 font-medium text-ink-900">
                   {c.glyph} {c.title}
                 </td>
                 <td className="px-4 py-3">{c.mentorId.slice(0, 8)}...</td>

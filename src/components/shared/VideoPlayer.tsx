@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { Play, Pause, Volume2, VolumeX, Maximize } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
+import { Play, Pause, Volume2, VolumeX, Maximize, Gauge } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface VideoPlayerProps {
@@ -13,6 +13,11 @@ interface VideoPlayerProps {
   title?: string;
   /** Auto-play on mount (default false — respects user preference). */
   autoPlay?: boolean;
+  /**
+   * localStorage key for resume position. When provided (native videos),
+   * playback seeks to the saved spot on load and persists on timeupdate.
+   */
+  resumeKey?: string;
   className?: string;
 }
 
@@ -64,11 +69,54 @@ function detectEmbedType(src: string): EmbedType {
 
 // ─── Native HTML5 video player ───────────────────────────────────────────────
 
-function NativePlayer({ src, poster, autoPlay, title }: Omit<VideoPlayerProps, "src"> & { src: string }) {
+function loadResume(key: string): number {
+  try {
+    const raw = window.localStorage.getItem(key);
+    const n = raw ? Number(raw) : 0;
+    return Number.isFinite(n) && n > 5 ? n : 0; // ignore <5s noise
+  } catch {
+    return 0;
+  }
+}
+
+function saveResume(key: string, time: number) {
+  try {
+    window.localStorage.setItem(key, String(Math.floor(time)));
+  } catch {
+    // storage unavailable — resume is a nicety, never a failure
+  }
+}
+
+const RATES = [1, 1.25, 1.5, 2, 0.75] as const;
+
+function NativePlayer({
+  src,
+  poster,
+  autoPlay,
+  title,
+  resumeKey,
+}: Omit<VideoPlayerProps, "src"> & { src: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
   const [progress, setProgress] = useState(0);
+  const [rate, setRate] = useState(1);
+  const [remaining, setRemaining] = useState<number | null>(null);
+
+  // Seek to the saved spot when the lesson (resumeKey/src) changes.
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el || !resumeKey) return;
+    const saved = loadResume(resumeKey);
+    if (saved > 0) {
+      const seek = () => {
+        if (el.duration && saved < el.duration - 5) el.currentTime = saved;
+        el.removeEventListener("loadedmetadata", seek);
+      };
+      if (el.readyState >= 1) seek();
+      else el.addEventListener("loadedmetadata", seek);
+    }
+  }, [resumeKey, src]);
 
   function togglePlay() {
     if (!videoRef.current) return;
@@ -86,18 +134,46 @@ function NativePlayer({ src, poster, autoPlay, title }: Omit<VideoPlayerProps, "
     setMuted(!muted);
   }
 
+  function cycleRate() {
+    const idx = RATES.indexOf(rate as (typeof RATES)[number]);
+    const next = RATES[(idx + 1) % RATES.length] ?? 1;
+    setRate(next);
+    if (videoRef.current) videoRef.current.playbackRate = next;
+  }
+
   function handleTimeUpdate() {
-    if (!videoRef.current) return;
-    const pct = (videoRef.current.currentTime / videoRef.current.duration) * 100;
+    const el = videoRef.current;
+    if (!el) return;
+    const pct = (el.currentTime / el.duration) * 100;
     setProgress(isNaN(pct) ? 0 : pct);
+    if (!isNaN(el.duration)) setRemaining(Math.max(0, el.duration - el.currentTime));
+    if (resumeKey && !el.paused && !el.ended) saveResume(resumeKey, el.currentTime);
+  }
+
+  function handleEnded() {
+    setPlaying(false);
+    if (resumeKey) {
+      try {
+        window.localStorage.removeItem(resumeKey);
+      } catch {
+        // ignore
+      }
+    }
   }
 
   function handleProgressClick(e: React.MouseEvent<HTMLDivElement>) {
-    if (!videoRef.current) return;
+    const el = videoRef.current;
+    if (!el) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const pct = (e.clientX - rect.left) / rect.width;
-    videoRef.current.currentTime = pct * videoRef.current.duration;
+    el.currentTime = pct * el.duration;
   }
+
+  const fmt = (s: number) => {
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return `${m}:${String(sec).padStart(2, "0")}`;
+  };
 
   return (
     <div className="flex flex-col gap-3">
@@ -110,7 +186,7 @@ function NativePlayer({ src, poster, autoPlay, title }: Omit<VideoPlayerProps, "
           muted={muted}
           playsInline
           onTimeUpdate={handleTimeUpdate}
-          onEnded={() => setPlaying(false)}
+          onEnded={handleEnded}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           className="size-full object-contain"
@@ -156,6 +232,21 @@ function NativePlayer({ src, poster, autoPlay, title }: Omit<VideoPlayerProps, "
               style={{ width: `${progress}%` }}
             />
           </div>
+
+          {remaining !== null ? (
+            <span className="text-xs tabular-nums text-white/80">
+              −{fmt(remaining)}
+            </span>
+          ) : null}
+
+          <button
+            onClick={cycleRate}
+            className="flex items-center gap-1 text-white/90 hover:text-white"
+            aria-label="تغییر سرعت پخش"
+          >
+            <Gauge className="size-4" />
+            <span className="text-xs font-bold tabular-nums">{rate}×</span>
+          </button>
 
           <button
             onClick={() => videoRef.current?.requestFullscreen()}
@@ -214,7 +305,14 @@ function EmbedPlayer({
  *   <VideoPlayer src="https://www.youtube.com/watch?v=abc" title="مقدمه" />
  *   <VideoPlayer src="/videos/intro.mp4" poster="/thumb.jpg" />
  */
-export function VideoPlayer({ src, poster, title, autoPlay = false, className }: VideoPlayerProps) {
+export function VideoPlayer({
+  src,
+  poster,
+  title,
+  autoPlay = false,
+  resumeKey,
+  className,
+}: VideoPlayerProps) {
   const embedType = detectEmbedType(src);
 
   if (embedType === "youtube") {
@@ -226,7 +324,13 @@ export function VideoPlayer({ src, poster, title, autoPlay = false, className }:
 
   return (
     <div className={cn("", className)}>
-      <NativePlayer src={src} poster={poster} title={title} autoPlay={autoPlay} />
+      <NativePlayer
+        src={src}
+        poster={poster}
+        title={title}
+        autoPlay={autoPlay}
+        resumeKey={resumeKey}
+      />
     </div>
   );
 }

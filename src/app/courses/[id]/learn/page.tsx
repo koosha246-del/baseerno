@@ -11,7 +11,7 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const course = await repository.findCourseById(id);
+  const course = await repository.findCourseBySlugOrId(id).catch(() => null);
   if (!course) return {};
   return {
     title: `${course.title} | ${siteConfig.name}`,
@@ -26,31 +26,50 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function LearnPage({ params }: PageProps) {
-  const { id: courseId } = await params;
+  const { id: courseIdOrSlug } = await params;
   const user = await getCurrentUser();
   if (!user) {
     redirect("/login");
   }
 
+  // Canonical/legacy both allowed in the URL (/courses/english-zero/learn or
+  // /courses/c_fundamentals/learn); enrollment rows are keyed by the real
+  // id, so resolve to the row first and key every lookup off course.id.
+  const course = await repository.findCourseBySlugOrId(courseIdOrSlug);
+  if (!course) notFound();
+  const courseId = course.id;
+
   // Verify enrollment
   const enrollment = await repository.findEnrollment(user.id, courseId);
   if (!enrollment) {
-    redirect(`/courses/${courseId}`);
+    redirect(`/courses/${course.slug ?? courseId}`);
   }
 
   // Fetch lessons (mentors and admins see all; other teachers see published only)
-  const course = await repository.findCourseById(courseId);
-  if (!course) notFound();
-
   const isMentor = user.role === "TEACHER" && course.mentorId === user.id;
-  const lessons =
-    user.role === "ADMIN" || isMentor
-      ? await repository.listAllLessons(courseId)
-      : await repository.listLessons(courseId);
+  const canBypassLock = user.role === "ADMIN" || isMentor;
+  const lessons = canBypassLock
+    ? await repository.listAllLessons(courseId)
+    : await repository.listLessons(courseId);
+
+  const [sections, quizLessonIds, completedLessonIds] = await Promise.all([
+    repository.listSections(courseId).catch(() => []),
+    repository
+      .listQuizLessonIds(lessons.map((l) => l.id))
+      .then((s) => Array.from(s))
+      .catch(() => [] as string[]),
+    canBypassLock
+      ? Promise.resolve<string[]>([])
+      : repository.listCompletedLessonIds(user.id, courseId).catch(() => []),
+  ]);
 
   return (
     <LearnClient
-      course={course}
+      course={{
+        id: course.id,
+        title: course.title,
+        slug: course.slug,
+      }}
       lessons={lessons.map((l) => ({
         id: l.id,
         title: l.title,
@@ -60,8 +79,18 @@ export default async function LearnPage({ params }: PageProps) {
         sortOrder: l.sortOrder,
         isFree: l.isFree,
         published: l.published,
+        sectionId: l.sectionId,
       }))}
+      sections={sections.map((s) => ({
+        id: s.id,
+        title: s.title,
+        sortOrder: s.sortOrder,
+      }))}
+      quizLessonIds={quizLessonIds}
+      requireSequential={course.requireSequential}
+      canBypassLock={canBypassLock}
       initialLessonId={lessons[0]?.id ?? null}
+      completedLessonIds={completedLessonIds}
     />
   );
 }

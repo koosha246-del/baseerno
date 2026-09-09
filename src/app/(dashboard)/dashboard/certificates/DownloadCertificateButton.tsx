@@ -46,7 +46,7 @@ export function DownloadCertificateButton({ certificateId }: Props) {
       type="button"
       onClick={handleDownload}
       disabled={busy}
-      className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-white hover:bg-accent-hover disabled:opacity-60"
+      className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-ink-900 hover:bg-accent-hover disabled:opacity-60"
     >
       {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Download className="size-3.5" />}
       دانلود PDF
