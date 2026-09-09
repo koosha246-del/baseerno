@@ -26,6 +26,7 @@ export type AppEvent =
   | { type: "user:password-reset"; userId: string; email: string; name: string; resetUrl: string }
   | { type: "enrollment:completed"; userId: string; courseId: string; courseName: string; amount: number }
   | { type: "enrollment:free"; userId: string; courseId: string; courseName: string }
+  | { type: "course:completed"; userId: string; courseId: string; courseName: string }
   | { type: "grade:posted"; userId: string; courseId: string; courseName: string; score: number }
   | { type: "message:sent"; senderId: string; receiverId: string; senderName: string }
   | { type: "certificate:issued"; userId: string; courseName: string }
@@ -141,6 +142,12 @@ on("grade:posted", async (event) => {
   await revalidateTag(reports);
 });
 
+on("course:completed", async (event) => {
+  const { enrollments, user } = await getCACHE_TAGS();
+  await revalidateTag(enrollments);
+  await revalidateTag(user(event.userId));
+});
+
 on("message:sent", async (event) => {
   const { messages, notifications, user } = await getCACHE_TAGS();
   await revalidateTag(messages);
@@ -223,6 +230,17 @@ on("grade:posted", async (event) => {
     title: "نمره جدید",
     body: `نمره شما در «${event.courseName}» ثبت شد: ${event.score} از ۲۰`,
     link: "/dashboard/grades",
+  });
+});
+
+on("course:completed", async (event) => {
+  const { notifyCourseCompleted } = await import("@/lib/notifications");
+  await notifyCourseCompleted(event.userId, event.courseName);
+  await pushRealtime(event.userId, {
+    type: "notification",
+    title: "دوره کامل شد 🎉",
+    body: `«${event.courseName}» با موفقیت به پایان رسید.`,
+    link: "/dashboard/courses",
   });
 });
 

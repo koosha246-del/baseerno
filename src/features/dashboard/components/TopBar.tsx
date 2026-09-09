@@ -5,6 +5,7 @@ import { Menu, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SearchResults } from "./SearchResults";
 import { NotificationDropdown } from "./NotificationDropdown";
+import { featureEnabled } from "@/lib/phases";
 
 interface SearchResult {
   type: "course" | "message" | "user";
@@ -87,20 +88,25 @@ export function TopBar({ onMenuToggle, userName, role, userId }: TopBarProps) {
   }
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-slate-900 px-4 lg:px-6">
+    <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-ink-900/10 bg-white px-4 lg:px-6">
       <div className="flex items-center gap-3">
         <Button
           variant="ghost"
           size="icon"
-          className="text-slate-300 hover:bg-white/5 hover:text-white lg:hidden"
+          className="text-ink-600 hover:bg-sand-100 hover:text-ink-900 lg:hidden"
           onClick={onMenuToggle}
         >
           <Menu className="size-5" />
         </Button>
 
+        {/* Phase gate: dashboard search (search:2) is a tier-2 feature —
+            rendering its box on phase 1 would show a dead input that only
+            ever 403s (the API is gated in api-phases). Same as the sidebar
+            item filtering. */}
+        {featureEnabled("search") && (
         <div ref={wrapperRef} className="relative hidden sm:block">
-          <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm">
-            <Search className="size-4 text-slate-400" />
+          <div className="flex items-center gap-2 rounded-lg border border-ink-900/10 bg-sand-100 px-3 py-2 text-sm transition-colors focus-within:border-blue-600/40 focus-within:bg-white">
+            <Search className="size-4 text-ink-400" />
             <input
               ref={inputRef}
               type="text"
@@ -109,7 +115,7 @@ export function TopBar({ onMenuToggle, userName, role, userId }: TopBarProps) {
               onFocus={() => results.length > 0 && setOpen(true)}
               onKeyDown={handleKeyDown}
               placeholder="جستجوی دوره، پیام، کاربر..."
-              className="w-48 bg-transparent text-sm text-white placeholder:text-slate-400 focus:outline-none lg:w-64"
+              className="w-48 bg-transparent text-sm text-ink-900 placeholder:text-ink-400 focus:outline-none lg:w-64"
               dir="rtl"
             />
             {query && (
@@ -120,7 +126,8 @@ export function TopBar({ onMenuToggle, userName, role, userId }: TopBarProps) {
                   setResults([]);
                   setOpen(false);
                 }}
-                className="text-slate-400 hover:text-white"
+                className="text-ink-400 hover:text-ink-900"
+                aria-label="پاک کردن جستجو"
               >
                 <X className="size-3.5" />
               </button>
@@ -128,9 +135,9 @@ export function TopBar({ onMenuToggle, userName, role, userId }: TopBarProps) {
           </div>
 
           {open && (
-            <div className="absolute left-0 top-full z-50 mt-1 w-80 overflow-hidden rounded-lg border border-white/10 bg-slate-800 shadow-xl">
+            <div className="absolute left-0 top-full z-50 mt-1 w-80 overflow-hidden rounded-lg border border-ink-900/10 bg-white shadow-xl">
               {loading ? (
-                <div className="px-4 py-6 text-center text-sm text-slate-400">
+                <div className="px-4 py-6 text-center text-sm text-ink-400">
                   در حال جستجو...
                 </div>
               ) : (
@@ -139,20 +146,26 @@ export function TopBar({ onMenuToggle, userName, role, userId }: TopBarProps) {
             </div>
           )}
         </div>
+        )}
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="rounded-full bg-accent px-3 py-1 text-[0.7rem] font-bold text-white">
+        <span className="rounded-full bg-blue-600 px-3 py-1 text-[0.7rem] font-bold text-white">
           {roleLabel}
         </span>
 
-        <NotificationDropdown userId={userId} />
+        {/* Phase gate: notifications is tier-2; without this the bell
+            renders on phase 1 and fires 403s at /api/notifications on
+            every dashboard load (sidebar already hides its item). */}
+        {featureEnabled("notifications") && (
+          <NotificationDropdown userId={userId} />
+        )}
 
         <div className="flex items-center gap-2">
-          <div className="flex size-8 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">
+          <div className="flex size-8 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
             {userName.charAt(0)}
           </div>
-          <span className="hidden text-sm font-medium text-white sm:block">
+          <span className="hidden text-sm font-medium text-ink-900 sm:block">
             {userName}
           </span>
         </div>

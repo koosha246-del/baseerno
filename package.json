@@ -34,6 +34,7 @@
     "record:load": "npx tsx scripts/load/record-run.ts",
     "drill:replica": "npx tsx scripts/fault-inject-replica.ts",
     "check:boundaries": "node scripts/check-boundaries.mjs",
+    "i18n:audit": "npx tsx scripts/i18n-audit.ts",
     "postinstall": "prisma generate || true",
     "test:load:local": "./scripts/load/bin/k6.exe run scripts/load/k6-script.js",
     "verify:redis": "npx tsx scripts/verify-redis.ts shared && npx tsx scripts/verify-redis.ts fallback",
@@ -78,7 +79,7 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
-    "@next/bundle-analyzer": "^16.3.4",
+    "@next/bundle-analyzer": "^15.5.25",
     "@playwright/test": "^1.61.1",
     "@tailwindcss/typography": "^0.5.15",
     "@testing-library/jest-dom": "^6.9.1",

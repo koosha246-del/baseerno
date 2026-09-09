@@ -12,6 +12,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Allow builds to target a separate output dir (e.g. `NEXT_BUILD_DIST_DIR=.next-verify next build`)
+  // so a production build can run WHILE a dev server occupies `.next` — they
+  // otherwise race on the same manifests. Default remains `.next`.
+  distDir: process.env.NEXT_BUILD_DIST_DIR || ".next",
   // Required by Dockerfile (railway deploy): the runner stage only ships
   // the standalone output (.next/standalone + server.js).
   output: "standalone",
@@ -38,6 +42,19 @@ const nextConfig = {
   },
   experimental: {
     optimizePackageImports: ["lucide-react", "framer-motion"],
+  },
+  // Permanent redirects for the editorial slugs that lived in the retired
+  // static course catalog. With Postgres as the single source of truth, the
+  // detail page resolves slug-or-id; these keep old links / search hits (and
+  // the e2e specs) landing on the canonical seeded course instead of 404.
+  // Destination MUST be a real seeded row: the "english-zero" slug never
+  // existed in the DB (every seeded course has slug:null and resolves by id,
+  // e.g. c_fundamentals), so pointing here produced a 301 → dead route.
+  async redirects() {
+    return [
+      { source: "/courses/fundamentals", destination: "/courses/c_fundamentals", permanent: true },
+      { source: "/courses/storytelling", destination: "/courses/c_fundamentals", permanent: true },
+    ];
   },
   async headers() {
     return [
@@ -88,7 +105,14 @@ const nextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com",
+              // NOTE: dev mode's react-refresh runtime uses eval() — without
+              // 'unsafe-eval' the main-app chunk throws at module evaluation
+              // and hydration silently dies for the whole app (blank page,
+              // dead animations, empty client widgets). Production keeps the
+              // strict list; only dev relaxes it.
+              `script-src 'self' 'unsafe-inline'${
+                process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""
+              } https://www.googletagmanager.com https://www.google-analytics.com`,
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: https:",
               "font-src 'self' data:",

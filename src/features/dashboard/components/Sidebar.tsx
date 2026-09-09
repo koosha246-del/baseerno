@@ -37,19 +37,22 @@ export function Sidebar({ role, userName, collapsed = false, onToggle }: Sidebar
   return (
     <aside
       className={cn(
-        "flex h-full flex-col border-l border-white/10 bg-slate-950 transition-all duration-300 ease-luxury",
+        "flex h-full flex-col border-l border-white/10 bg-navy-950 transition-all duration-300 ease-out",
         collapsed ? "w-[72px]" : "w-64"
       )}
     >
-      {/* Brand */}
+      {/* Brand — هماهنگ با لوگوی سایت */}
       <div className="flex h-16 items-center gap-3 border-b border-white/10 px-4">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-white">
-          <GraduationCap className="size-5" />
+        <div className="relative flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-blue-600 text-base font-black text-white">
+          <span className="-translate-y-px">ب</span>
+          <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-navy-950 bg-sun-400" />
         </div>
         {!collapsed ? (
           <div className="flex flex-col overflow-hidden">
             <span className="truncate text-sm font-bold text-white">بصیر نو</span>
-            <span className="truncate text-[0.65rem] text-slate-400">پنل مدیریت</span>
+            <span className="truncate text-[0.65rem] text-white/60">
+              {role === "STUDENT" ? "پنل زبان‌آموز" : role === "TEACHER" ? "پنل مدرس" : "پنل مدیریت"}
+            </span>
           </div>
         ) : null}
       </div>
@@ -69,8 +72,8 @@ export function Sidebar({ role, userName, collapsed = false, onToggle }: Sidebar
                   className={cn(
                     "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200",
                     isActive
-                      ? "bg-accent text-white"
-                      : "text-slate-300 hover:bg-white/5 hover:text-white"
+                      ? "bg-blue-600 font-semibold text-white shadow-[0_8px_20px_-10px_rgb(27_98_230/0.7)]"
+                      : "text-white/70 hover:bg-white/5 hover:text-white",
                   )}
                   title={collapsed ? item.label : undefined}
                 >
@@ -87,12 +90,12 @@ export function Sidebar({ role, userName, collapsed = false, onToggle }: Sidebar
       <div className="border-t border-white/10 p-3">
         {!collapsed ? (
           <div className="mb-2 flex items-center gap-3 px-3">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
               {userName.charAt(0)}
             </div>
             <div className="flex flex-col overflow-hidden">
               <span className="truncate text-sm font-semibold text-white">{userName}</span>
-              <span className="truncate text-[0.65rem] text-slate-400">
+              <span className="truncate text-[0.65rem] text-white/60">
                 {role === "STUDENT" ? "دانش‌آموز" : role === "TEACHER" ? "معلم" : "مدیر"}
               </span>
             </div>
@@ -101,7 +104,7 @@ export function Sidebar({ role, userName, collapsed = false, onToggle }: Sidebar
         <button
           onClick={handleLogout}
           className={cn(
-            "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-colors hover:bg-red-500/10 hover:text-red-400",
+            "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/70 transition-colors hover:bg-red-500/10 hover:text-red-400",
             collapsed && "justify-center"
           )}
           title={collapsed ? "خروج" : undefined}
@@ -114,8 +117,13 @@ export function Sidebar({ role, userName, collapsed = false, onToggle }: Sidebar
       {/* Toggle collapse */}
       <button
         onClick={onToggle}
-        className="absolute left-0 top-20 hidden -translate-x-1/2 rounded-full border border-white/10 bg-slate-800 p-1.5 text-slate-400 hover:text-white lg:block"
-        style={{ right: "-12px", left: collapsed ? "auto" : "0" }}
+        className="absolute top-20 hidden -translate-x-1/2 rounded-full border border-white/10 bg-navy-800 p-1.5 text-white/70 transition-colors hover:text-white lg:block"
+        style={
+          collapsed
+            ? { right: "-12px", left: "auto" }
+            : { right: "auto", left: "0px" }
+        }
+        aria-label={collapsed ? "باز کردن سایدبار" : "بستن سایدبار"}
       >
         {collapsed ? (
           <PanelLeftOpen className="size-4" />

@@ -94,7 +94,10 @@ export function LibraryClient({ books }: Props) {
           return (
             <article
               key={book.id}
-              className="group flex flex-col overflow-hidden rounded-[1.5rem_0.5rem_1.5rem_0.5rem] border border-app-border-strong bg-surface shadow-md transition-all hover:-translate-y-1 hover:shadow-lg"
+              id={book.id}
+              // scroll-mt تا لینک‌های #book-id (از لندینگ) بالای کارت را
+              // زیر هدر ثابت پنهان نکنند.
+              className="group flex scroll-mt-28 flex-col overflow-hidden rounded-[1.5rem_0.5rem_1.5rem_0.5rem] border border-app-border-strong bg-surface shadow-md transition-all hover:-translate-y-1 hover:shadow-lg"
             >
               <div className="relative aspect-[3/4] w-full overflow-hidden bg-gradient-to-br from-blue-50 to-amber-50">
                 <Image

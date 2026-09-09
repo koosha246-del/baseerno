@@ -2,8 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // ─── Module mocks (must come before importing the route) ───────────────
 const getCurrentUser = vi.fn();
+const setSession = vi.fn();
+const clearSession = vi.fn();
 const findUserById = vi.fn();
-const updateUser = vi.fn();
+const updateTwoFactor = vi.fn();
 const generateSecret = vi.fn();
 const verifyCode = vi.fn();
 const buildOtpauthUri = vi.fn();
@@ -14,12 +16,14 @@ const getClientIdentifier = vi.fn(() => "client-1");
 
 vi.mock("@/lib/auth/session", () => ({
   getCurrentUser: () => getCurrentUser(),
+  setSession: (u: unknown) => setSession(u),
+  clearSession: () => clearSession(),
 }));
 
 vi.mock("@/lib/db/repository", () => ({
   repository: {
     findUserById: (id: string) => findUserById(id),
-    updateUser: (id: string, data: unknown) => updateUser(id, data),
+    updateTwoFactor: (id: string, data: unknown) => updateTwoFactor(id, data),
   },
 }));
 
@@ -72,6 +76,9 @@ function makeReq(method: string, body?: unknown, origin = "https://baseerno.ir")
 
 const user = { id: "u-1", name: "Ali", email: "ali@test.com", role: "TEACHER" as const };
 
+// What updateTwoFactor returns after bumping tokenVersion 0 → 1.
+const bumpedUser = { ...user, tokenVersion: 1 };
+
 describe("2FA status / enable / disable", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -85,9 +92,9 @@ describe("2FA status / enable / disable", () => {
     findUserById.mockResolvedValue({ id: "u-1", twoFactorEnabled: false, passwordHash: "h" });
     verifyPassword.mockResolvedValue(true);
     verifyCode.mockReturnValue(true);
-    // The routes now surface write failures — a successful mock must
-    // resolve to a truthy SafeUser-shaped result.
-    updateUser.mockResolvedValue({ id: "u-1", twoFactorEnabled: true });
+    // updateTwoFactor bumps tokenVersion and returns the fresh SafeUser —
+    // a successful mock must resolve to a truthy SafeUser-shaped result.
+    updateTwoFactor.mockResolvedValue(bumpedUser);
   });
 
   // ─── GET status ─────────────────────────────────────────────────
@@ -145,19 +152,29 @@ describe("2FA status / enable / disable", () => {
     verifyCode.mockReturnValue(false);
     const res = await POST(makeReq("POST", { secret: "s".repeat(16), code: "123456" }));
     expect(res.status).toBe(400);
-    expect(updateUser).not.toHaveBeenCalled();
+    expect(updateTwoFactor).not.toHaveBeenCalled();
   });
 
   it("POST enables 2FA after code verification", async () => {
     const secret = "ABCDEFGHIJKLMNOP";
     const res = await POST(makeReq("POST", { secret, code: "123456" }));
     expect(res.status).toBe(200);
-    expect(updateUser).toHaveBeenCalledWith("u-1", {
+    expect(updateTwoFactor).toHaveBeenCalledWith("u-1", {
       twoFactorSecret: secret,
       twoFactorEnabled: true,
     });
     const body = await res.json();
     expect(body.enabled).toBe(true);
+  });
+
+  it("POST re-issues the current session with the bumped tokenVersion", async () => {
+    // updateTwoFactor revokes every session; the route must re-set the
+    // CURRENT cookie so this device (which just proved the TOTP code)
+    // is not logged out by its own security upgrade.
+    const res = await POST(makeReq("POST", { secret: "ABCDEFGHIJKLMNOP", code: "123456" }));
+    expect(res.status).toBe(200);
+    expect(setSession).toHaveBeenCalledWith(bumpedUser);
+    expect(clearSession).not.toHaveBeenCalled();
   });
 
   // ─── DELETE disable ─────────────────────────────────────────────
@@ -182,17 +199,27 @@ describe("2FA status / enable / disable", () => {
     verifyPassword.mockResolvedValue(false);
     const res = await DELETE(makeReq("DELETE", { currentPassword: "wrong" }));
     expect(res.status).toBe(400);
-    expect(updateUser).not.toHaveBeenCalled();
+    expect(updateTwoFactor).not.toHaveBeenCalled();
   });
 
   it("DELETE disables 2FA after password re-auth", async () => {
     const res = await DELETE(makeReq("DELETE", { currentPassword: "pw" }));
     expect(res.status).toBe(200);
-    expect(updateUser).toHaveBeenCalledWith("u-1", {
+    expect(updateTwoFactor).toHaveBeenCalledWith("u-1", {
       twoFactorSecret: null,
       twoFactorEnabled: false,
     });
     const body = await res.json();
     expect(body.enabled).toBe(false);
+  });
+
+  it("DELETE clears the session (downgrade forces re-login everywhere)", async () => {
+    // Unlike enable, disabling 2FA must kick out ALL sessions including
+    // this one — an attacker with a stolen cookie who strips 2FA should
+    // be forced back through the password gate immediately.
+    const res = await DELETE(makeReq("DELETE", { currentPassword: "pw" }));
+    expect(res.status).toBe(200);
+    expect(clearSession).toHaveBeenCalled();
+    expect(setSession).not.toHaveBeenCalled();
   });
 });

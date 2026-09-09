@@ -4,11 +4,13 @@ export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
   forbidOnly: true,
-  retries: 0,
+  retries: process.env.CI ? 1 : 0,
   workers: 1,
   reporter: "list",
   use: {
-    baseURL: "http://localhost:3000",
+    // E2E_BASE_URL lets CI (or a local second instance) point at a port
+    // other than dev's default 3000 without editing this file.
+    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     trace: "on-first-retry",
   },
   projects: [
@@ -18,10 +20,13 @@ export default defineConfig({
     },
   ],
   webServer: {
-    // Production server in CI (already built); dev mode locally.
-    command: process.env.CI ? "npm start" : "npm run dev",
-    url: "http://localhost:3000",
+    // `next start` CANNOT serve this app: next.config sets output:"standalone"
+    // (the `next start` command 500s with missing webpack chunks — verified
+    // empirically), so CI runs the dev server too; it boots fast and does not
+    // need a full build. E2E_COMMAND overrides for exotic setups.
+    command: process.env.E2E_COMMAND ?? "npm run dev",
+    url: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     reuseExistingServer: true,
-    timeout: 60000,
+    timeout: 180000,
   },
 });

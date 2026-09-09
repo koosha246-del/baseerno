@@ -2,7 +2,7 @@
  * Translation messages for بصیر نو (Baseer No).
  *
  * Currently supports: Persian (fa) — default
- * English (en) — ready for future expansion.
+ * English (en) — full key parity with fa, enforced by scripts/i18n-audit.ts.
  *
  * Usage:
  * ```ts
@@ -142,7 +142,10 @@ export const messages = {
     },
   },
 
-  // ─── English translations (ready for future expansion) ────────
+  // ─── English translations ───────────────────────────────────────
+  // Key parity with `fa` is enforced by scripts/i18n-audit.ts
+  // (npm run i18n:audit, wired into CI). If you add a key to `fa`,
+  // you MUST add it here too or the build fails.
   en: {
     home: {
       hero: {
@@ -164,6 +167,53 @@ export const messages = {
         books: "Standard International Books",
         satisfaction: "Parent Satisfaction",
       },
+      books: {
+        eyebrow: "Course Books",
+        title: "Learn with the World's Standard Books",
+        description:
+          "The Milestones, Genius, Ace it!, Smart English and Smart Plus series from Setayesh publishers — the standard in English language teaching.",
+      },
+      courses: {
+        eyebrow: "English Courses",
+        title: "Skills You Actually Learn",
+        description:
+          "Grammar, vocabulary, listening, reading, writing and IELTS — every course focuses on one specific skill.",
+        searchPlaceholder: "Search lessons...",
+        allCourses: "All Lessons",
+        emptyTitle: "No lessons found in this section",
+        emptyDesc: "New lessons are coming soon.",
+      },
+      why: {
+        eyebrow: "Why Baseer No",
+        title: "4 Reasons We're Different",
+        description: "We don't just teach — we've designed the way you learn.",
+        reasons: {
+          books: {
+            title: "World-Standard Books",
+            desc: "We use Setayesh's standard series (Milestones, Genius, Ace it!, Smart English, Smart Plus) — reputable sources for English language learning.",
+          },
+          teachers: {
+            title: "Specialized Language Instructors",
+            desc: "Our teachers hold international TESOL/TEFL certificates and have at least 5 years of experience teaching Persian speakers.",
+          },
+          skills: {
+            title: "All 4 Skills Practiced",
+            desc: "In every course, reading, writing, listening and speaking are strengthened in a balanced way.",
+          },
+          feedback: {
+            title: "Practice + Quiz + Feedback",
+            desc: "Every lesson includes exercises, a short quiz and personal instructor feedback. You don't just watch — you learn.",
+          },
+        },
+      },
+      cta: {
+        badge: "First Lesson Free",
+        title: "Ready to Get Started?",
+        description:
+          "Signing up takes under 30 seconds. The first lesson is free. No commitment, no card.",
+        register: "Sign Up Free",
+        question: "I Have a Question",
+      },
     },
     common: {
       loading: "Loading...",
@@ -180,6 +230,8 @@ export const messages = {
       viewAll: "View All",
       free: "Free",
       toman: "Toman",
+      readMore: "Read More",
+      showLess: "Show Less",
       page: "Page",
       pageOf: "of",
       prev: "Previous",
@@ -192,6 +244,11 @@ export const messages = {
       email: "Email",
       password: "Password",
       name: "Name",
+      forgotPassword: "Forgot my password",
+      loginTitle: "Welcome to {name}",
+      registerTitle: "Create an Account",
+      loginDescription: "Log in to access your courses.",
+      registerDescription: "Signing up takes under 30 seconds.",
     },
     dashboard: {
       title: "Dashboard",
@@ -199,11 +256,23 @@ export const messages = {
       messages: "Messages",
       notifications: "Notifications",
       settings: "Settings",
+      grades: "Grades",
+      certificates: "Certificates",
+      finance: "Finance",
+      reports: "Reports",
+      users: "Users",
+      content: "Content Management",
+      search: "Search the dashboard...",
     },
     errors: {
       notFound: "Page Not Found",
+      notFoundDesc: "Sorry, the page you are looking for does not exist.",
       serverError: "Internal Server Error",
+      serverErrorDesc: "Please try again later.",
       unauthorized: "Unauthorized",
+      forbidden: "Access Denied",
+      rateLimited: "Too many requests. Please wait a moment.",
+      invalidInput: "Invalid input",
     },
   },
 } as const;

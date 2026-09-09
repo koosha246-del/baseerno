@@ -87,7 +87,9 @@ async function registerHandler(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      message: "ثبت‌نام با موفقیت انجام شد. به زودی با شما تماس خواهیم گرفت.",
+      // پیام شخصی‌سازی‌شده با نام زبان‌آموز — در کارت موفقیت فرم نمایش داده می‌شود.
+      message: `ثبت‌نام ${parsed.data.studentName} با موفقیت انجام شد. به زودی برای هماهنگی تعیین سطح با شما تماس می‌گیریم.`,
+      studentName: parsed.data.studentName,
     });
   } catch (error) {
     console.error("[register] Error:", error);

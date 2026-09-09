@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { libraryBooks } from "@/lib/library";
-import { buildPageMetadata } from "@/lib/seo";
+import { buildPageMetadata, buildBreadcrumbLd, ldJson } from "@/lib/seo";
+import { siteConfig } from "@/config/site";
 import { LibraryClient } from "./LibraryClient";
 
 export const metadata: Metadata = buildPageMetadata({
@@ -11,5 +12,20 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default function LibraryPage() {
-  return <LibraryClient books={libraryBooks} />;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: ldJson(
+            buildBreadcrumbLd([
+              { name: "خانه", url: siteConfig.url },
+              { name: "کتابخانه", url: `${siteConfig.url}/library` },
+            ]),
+          ),
+        }}
+      />
+      <LibraryClient books={libraryBooks} />
+    </>
+  );
 }

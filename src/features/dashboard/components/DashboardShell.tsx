@@ -15,11 +15,11 @@ function ShellInner({ children, user }: DashboardShellProps) {
   const { sidebarOpen, setSidebarOpen, collapsed, toggleCollapsed } = useSidebar();
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-900 text-white" dir="rtl">
+    <div className="flex h-screen overflow-hidden bg-sand-50 text-ink-900" dir="rtl">
       {/* Desktop sidebar */}
       <div
         className={cn(
-          "relative hidden shrink-0 transition-[width] duration-300 ease-luxury lg:block",
+          "relative hidden shrink-0 transition-[width] duration-300 ease-out lg:block",
           collapsed ? "w-[72px]" : "w-64",
         )}
       >
@@ -33,7 +33,7 @@ function ShellInner({ children, user }: DashboardShellProps) {
 
       {/* Mobile sidebar (Sheet) */}
       <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
-        <SheetContent side="start" className="w-64 border-l border-white/10 bg-slate-950 p-0">
+        <SheetContent side="start" className="w-64 border-l border-white/10 bg-navy-950 p-0">
           <Sidebar
             role={user.role}
             userName={user.name}
@@ -44,17 +44,17 @@ function ShellInner({ children, user }: DashboardShellProps) {
       </Sheet>
 
       {/* Main content — width animates with sidebar collapse */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 ease-luxury">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 ease-out">
         <TopBar
           onMenuToggle={() => setSidebarOpen(true)}
           userName={user.name}
           role={user.role}
           userId={user.id}
         />
-        <main id="main-content" className="flex-1 overflow-y-auto p-4 transition-[padding] duration-300 ease-luxury lg:p-6">
+        <main id="main-content" className="flex-1 overflow-y-auto p-4 transition-[padding] duration-300 ease-out lg:p-6">
           <div
             className={cn(
-              "mx-auto w-full transition-all duration-300 ease-luxury",
+              "mx-auto w-full transition-all duration-300 ease-out",
               collapsed ? "max-w-[1600px]" : "max-w-7xl",
             )}
           >

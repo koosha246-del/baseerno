@@ -1,0 +1,99 @@
+import { Reveal } from "./Reveal";
+import { SectionHeading } from "./SectionHeading";
+
+const skills = [
+  {
+    en: "Speaking",
+    fa: "حرف زدن",
+    text: "از همان جلسه‌های اول، زبان در گفتگو استفاده می‌شود؛ نه فقط روی کاغذ.",
+    color: "text-tangerine-500",
+    bar: "bg-tangerine-500",
+    span: "lg:col-span-7",
+  },
+  {
+    en: "Listening",
+    fa: "شنیدن",
+    text: "شنیدن هدفمند با فایل‌های صوتی کتاب و تعامل در کلاس.",
+    color: "text-blue-500",
+    bar: "bg-blue-500",
+    span: "lg:col-span-5",
+  },
+  {
+    en: "Vocabulary",
+    fa: "واژگان",
+    text: "واژه‌ها در موقعیت واقعی یاد گرفته می‌شوند، نه به‌صورت لیست.",
+    color: "text-leaf-500",
+    bar: "bg-leaf-500",
+    span: "lg:col-span-5",
+  },
+  {
+    en: "Confidence",
+    fa: "اعتمادبه‌نفس",
+    text: "فضایی که در آن اشتباه کردن بخشی از یادگیری است و حرف زدن ترسناک نیست.",
+    color: "text-sun-400",
+    bar: "bg-sun-400",
+    span: "lg:col-span-7",
+  },
+];
+
+export function ClassExperience() {
+  return (
+    <section
+      id="experience"
+      className="relative overflow-hidden bg-navy-950 py-20 text-white sm:py-24 lg:py-32"
+    >
+      {/* خطوط راهنمای ظریف مثل دفتر مشق */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:repeating-linear-gradient(0deg,transparent,transparent_39px,#fff_39px,#fff_40px)]"
+        aria-hidden="true"
+      />
+
+      <div className="container-x relative">
+        <div className="grid gap-10 lg:grid-cols-12 lg:gap-16">
+          <div className="lg:col-span-4">
+            <SectionHeading
+              tone="dark"
+              chapter="۰۳ · تمرین"
+              title="کلاس فقط درس خواندن نیست."
+              lead="زبان وقتی یاد گرفته می‌شود که استفاده شود. کلاس‌های بصیر حول چهار چیز شکل می‌گیرند."
+            />
+            <Reveal delay={150} className="mt-8 hidden lg:block">
+              <div className="inline-flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white/70">
+                <span className="h-2 w-2 rounded-full bg-leaf-500" />
+                چهار مهارت، در هر مرحله‌ی مسیر
+              </div>
+            </Reveal>
+          </div>
+
+          <ul className="grid gap-4 sm:grid-cols-2 lg:col-span-8 lg:grid-cols-12">
+            {skills.map((s, i) => (
+              <Reveal
+                as="li"
+                key={s.en}
+                delay={i * 80}
+                className={`group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition-colors duration-300 hover:bg-white/[0.07] sm:p-7 ${s.span}`}
+              >
+                <div className="flex items-baseline justify-between gap-4">
+                  <span
+                    className={`text-3xl font-black tracking-tight sm:text-4xl ${s.color}`}
+                    dir="ltr"
+                  >
+                    {s.en}
+                  </span>
+                  <span className="text-sm font-semibold text-white/60">{s.fa}</span>
+                </div>
+                <p className="mt-5 max-w-sm text-pretty text-[15px] leading-8 text-white/75">
+                  {s.text}
+                </p>
+                <span
+                  className={`absolute bottom-0 right-0 h-1 w-16 rounded-tl-full transition-[width] duration-500 ease-out group-hover:w-full ${s.bar}`}
+                  aria-hidden="true"
+                />
+              </Reveal>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}

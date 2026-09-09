@@ -71,7 +71,8 @@ describe("loginUser use case", () => {
     expect(result.ok).toBe(false);
     if (!result.ok && !("requiresTwoFactor" in result)) {
       expect(result.status).toBe(401);
-      expect(result.error).toContain("ایمیل یا رمز عبور");
+      // پیام خطا عام است چون ورود با ایمیل/موبایل/کدملی انجام می‌شود.
+      expect(result.error).toContain("نام کاربری یا رمز عبور");
     }
     expect(incr).toHaveBeenCalledWith("auth:failed");
     expect(setSession).not.toHaveBeenCalled();

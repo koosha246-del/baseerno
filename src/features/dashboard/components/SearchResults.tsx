@@ -31,7 +31,7 @@ const typeLabels = {
 export function SearchResults({ results, onSelect }: Props) {
   if (results.length === 0) {
     return (
-      <div className="px-4 py-6 text-center text-sm text-slate-400">
+      <div className="px-4 py-6 text-center text-sm text-ink-400">
         نتیجه‌ای یافت نشد
       </div>
     );
@@ -47,7 +47,7 @@ export function SearchResults({ results, onSelect }: Props) {
     <div className="max-h-80 overflow-y-auto py-2">
       {(Object.keys(grouped) as Array<"course" | "message" | "user">).map((type) => (
         <div key={type}>
-          <div className="px-4 py-1.5 text-[0.65rem] font-bold uppercase text-slate-500">
+          <div className="px-4 py-1.5 text-[0.65rem] font-bold uppercase text-ink-400">
             {typeLabels[type]}
           </div>
           {grouped[type]?.map((item) => {
@@ -57,12 +57,12 @@ export function SearchResults({ results, onSelect }: Props) {
                 key={item.id}
                 href={item.link}
                 onClick={onSelect}
-                className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-white/5"
+                className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-sand-100"
               >
-                <Icon className="size-4 shrink-0 text-slate-400" />
+                <Icon className="size-4 shrink-0 text-ink-400" />
                 <div className="flex flex-col overflow-hidden">
-                  <span className="truncate font-medium text-white">{item.title}</span>
-                  <span className="truncate text-xs text-slate-400">{item.subtitle}</span>
+                  <span className="truncate font-medium text-ink-900">{item.title}</span>
+                  <span className="truncate text-xs text-ink-400">{item.subtitle}</span>
                 </div>
               </Link>
             );

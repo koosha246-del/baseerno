@@ -71,6 +71,8 @@ const ageOptions = [
  */
 export function FinalCta() {
   const [submitted, setSubmitted] = React.useState(false);
+  // نام زبان‌آموز برای پیام موفقیت شخصی‌سازی‌شده («ثبت‌نام علی ...»)
+  const [studentFirstName, setStudentFirstName] = React.useState("");
   const [feedback, setFeedback] = React.useState<{
     kind: "success" | "error";
     message: string;
@@ -100,6 +102,7 @@ export function FinalCta() {
         ok: boolean;
         message?: string;
         error?: string;
+        studentName?: string;
       };
 
       if (!res.ok || !data.ok) {
@@ -113,6 +116,8 @@ export function FinalCta() {
       }
 
       setSubmitted(true);
+      // نام کوچک زبان‌آموز برای پیام موفقیت (اولین واژه، پیش از فاصله)
+      setStudentFirstName((data.studentName ?? values.studentName).trim().split(/\s+/)[0] ?? "");
       setFeedback({
         kind: "success",
         message: "درخواست شما ثبت شد؛ برای هماهنگی تعیین سطح، با شما تماس می‌گیریم.",
@@ -194,8 +199,9 @@ export function FinalCta() {
                   درخواست شما ثبت شد!
                 </h3>
                 <p className="mt-3 max-w-xs text-[15px] leading-8 text-ink-soft">
-                  ممنون از اعتمادتان. به‌زودی برای هماهنگی تعیین سطح، با شما
-                  تماس می‌گیریم.
+                  {studentFirstName
+                    ? `ممنون از اعتمادتان؛ ثبت‌نام ${studentFirstName} انجام شد. به‌زودی برای هماهنگی تعیین سطح با شما تماس می‌گیریم.`
+                    : "ممنون از اعتمادتان. به‌زودی برای هماهنگی تعیین سطح، با شما تماس می‌گیریم."}
                 </p>
                 <Button
                   variant="outline-navy"

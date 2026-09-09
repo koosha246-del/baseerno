@@ -61,6 +61,16 @@ export function notifyGradePosted(
   });
 }
 
+export function notifyCourseCompleted(userId: string, courseName: string) {
+  return safeNotify({
+    userId,
+    type: "success",
+    title: "دوره کامل شد 🎉",
+    body: `همه درس‌های دوره «${courseName}» را تمام کردید. برای دریافت گواهی با مدرس هماهنگ کنید.`,
+    link: "/dashboard/courses",
+  });
+}
+
 export function notifyNewMessage(receiverId: string, senderName: string) {
   return safeNotify({
     userId: receiverId,

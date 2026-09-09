@@ -150,5 +150,46 @@ describe("session", () => {
       const result = await getCurrentUser();
       expect(result).toBeNull();
     });
+
+    it("returns null when the token's version predates a revocation (password/2FA change)", async () => {
+      mockCookieStore.get.mockReturnValue({ value: "old-token" });
+      verifyToken.mockReturnValue({ sub: "u-1", role: "STUDENT", email: "a@b.com", ver: 0 });
+      findSafeUserById.mockResolvedValue({
+        id: "u-1",
+        name: "Ali",
+        email: "a@b.com",
+        role: "STUDENT",
+        avatar: null,
+        phone: null,
+        bio: null,
+        createdAt: "2024-01-01T00:00:00.000Z",
+        updatedAt: "2024-01-01T00:00:00.000Z",
+        tokenVersion: 3, // bumped by updatePassword / updateTwoFactor
+      });
+
+      const result = await getCurrentUser();
+      expect(result).toBeNull();
+    });
+
+    it("returns the user when the token's version matches the current tokenVersion", async () => {
+      mockCookieStore.get.mockReturnValue({ value: "fresh-token" });
+      verifyToken.mockReturnValue({ sub: "u-1", role: "STUDENT", email: "a@b.com", ver: 3 });
+      findSafeUserById.mockResolvedValue({
+        id: "u-1",
+        name: "Ali",
+        email: "a@b.com",
+        role: "STUDENT",
+        avatar: null,
+        phone: null,
+        bio: null,
+        createdAt: "2024-01-01T00:00:00.000Z",
+        updatedAt: "2024-01-01T00:00:00.000Z",
+        tokenVersion: 3,
+      });
+
+      const result = await getCurrentUser();
+      expect(result).not.toBeNull();
+      expect(result!.id).toBe("u-1");
+    });
   });
 });

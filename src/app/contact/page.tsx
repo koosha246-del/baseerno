@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Container } from "@/components/shared/Container";
 import { siteConfig } from "@/config/site";
+import { buildBreadcrumbLd, ldJson } from "@/lib/seo";
 import { ContactForm } from "./ContactForm";
 import {
   Mail,
@@ -65,6 +66,17 @@ const workingHours = [
 export default function ContactPage() {
   return (
     <main id="main-content" className="bg-background pb-20 pt-[calc(var(--header-h)+2rem)]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: ldJson(
+            buildBreadcrumbLd([
+              { name: "خانه", url: siteConfig.url },
+              { name: "تماس با ما", url: `${siteConfig.url}/contact` },
+            ]),
+          ),
+        }}
+      />
       <Container width="page">
         {/* Hero */}
         <section className="public-page-hero mb-16 text-right">

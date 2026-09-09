@@ -11,12 +11,17 @@ import {
   DollarSign,
   GraduationCap,
   ClipboardList,
+  ClipboardCheck,
+  StickyNote,
+  Megaphone,
+  CalendarDays,
   Bell,
   Activity,
   Archive,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/db/types";
+import { featureEnabled } from "@/lib/phases";
 
 export interface SidebarItem {
   id: string;
@@ -83,6 +88,39 @@ export const sidebarItems: SidebarItem[] = [
     icon: FileText,
     href: "/dashboard/content",
     roles: ["TEACHER"],
+  },
+  {
+    id: "homework",
+    label: "تکالیف",
+    icon: ClipboardCheck,
+    href: "/dashboard/homework",
+    roles: ["STUDENT", "TEACHER"],
+  },
+  {
+    id: "schedule",
+    label: "برنامه هفتگی",
+    icon: CalendarDays,
+    href: "/dashboard/schedule",
+  },
+  {
+    id: "calendar",
+    label: "تقویم",
+    icon: CalendarDays,
+    href: "/dashboard/calendar",
+  },
+  {
+    id: "notes",
+    label: "یادداشت‌های خصوصی",
+    icon: StickyNote,
+    href: "/dashboard/notes",
+    roles: ["TEACHER"],
+  },
+  {
+    id: "announcements",
+    label: "اعلان‌های عمومی",
+    icon: Megaphone,
+    href: "/dashboard/announcements",
+    roles: ["ADMIN"],
   },
   {
     id: "payments",
@@ -164,5 +202,40 @@ export const sidebarItems: SidebarItem[] = [
 
 /** Get visible items for a given role. */
 export function getSidebarForRole(role: Role): SidebarItem[] {
-  return sidebarItems.filter((item) => !item.roles || item.roles.includes(role));
+  return sidebarItems.filter(
+    (item) =>
+      (!item.roles || item.roles.includes(role)) &&
+      sidebarItemEnabledByPhase(item.id),
+  );
+}
+
+/**
+ * فازها — آیتم‌هایی که به قابلیت غیرفعال تعلق دارند، از منو حذف می‌شوند.
+ * (حذف آیتم منو = حس «ساده‌تر»، نه «شکسته».)
+ */
+function sidebarItemEnabledByPhase(id: string): boolean {
+  switch (id) {
+    case "content":
+    case "grade-management":
+      return featureEnabled("teacherContent");
+    case "certificates":
+      return featureEnabled("certificates");
+    case "messages":
+      return featureEnabled("messages");
+    case "notifications":
+      return featureEnabled("notifications");
+    case "payments":
+    case "income":
+    case "finance":
+      return featureEnabled("payments");
+    case "users":
+    case "course-management":
+    case "reports":
+      return featureEnabled("adminPanel");
+    case "ops":
+    case "ops-archive":
+      return featureEnabled("opsPanel");
+    default:
+      return true;
+  }
 }

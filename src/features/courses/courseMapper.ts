@@ -27,6 +27,7 @@ export function mapDbCourse(
   const mentorName = row.mentor?.name ?? "مدرس";
   return {
     id: row.id,
+    slug: row.slug ?? null,
     title: row.title,
     subtitle: row.subtitle,
     category: row.category,
@@ -34,12 +35,14 @@ export function mapDbCourse(
     mentor: mentorName,
     mentorInitial: mentorName.charAt(0) || "؟",
     rating: row.rating ?? 0,
-    reviews: 0, // no review model in schema; shown as 0 until added
+    // DB now owns reviews/bestseller (columns added with the slug rollout);
+    // they were hardcoded here while the static dict was the content source.
+    reviews: row.reviews ?? 0,
     durationHours: row.durationHours,
     lessons: row.lessons,
     price: row.price,
     originalPrice: row.originalPrice,
-    bestseller: false, // no flag in schema; reserved for future
+    bestseller: row.bestseller ?? false,
     accent,
     glyph: row.glyph,
   };

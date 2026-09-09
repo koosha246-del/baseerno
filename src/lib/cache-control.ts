@@ -30,14 +30,13 @@ const PUBLIC_CACHEABLE: RegExp[] = [
   /^\/contact$/,
   /^\/privacy$/,
   /^\/terms$/,
-  /^\/kids-preview$/,
-  /^\/scroll-animation$/,
   /^\/offline$/,
 ];
 
 /** Paths that must never be cached at the edge. */
 const NEVER_CACHE_PREFIXES = [
   "/dashboard",
+  "/panel-preview", // temporary unauthenticated style preview — never cache
   "/api/",
   "/login",
   "/register",

@@ -11,23 +11,24 @@ interface StatCardProps {
 }
 
 /**
- * Accent only on the icon chip + left border — card body stays neutral
+ * Accent only on the icon chip + start border — card body stays neutral
  * so a grid of stats doesn't look like a wall of solid color blocks.
+ * Light theme matching the site identity (white card, sand page).
  */
 const accentBorder: Record<NonNullable<StatCardProps["accent"]>, string> = {
-  brand: "border-s-accent",
-  navy: "border-s-slate-400",
-  green: "border-s-emerald-500",
+  brand: "border-s-blue-600",
+  navy: "border-s-navy-700",
+  green: "border-s-leaf-500",
   blue: "border-s-blue-500",
-  amber: "border-s-amber-500",
+  amber: "border-s-sun-400",
 };
 
 const accentIcon: Record<NonNullable<StatCardProps["accent"]>, string> = {
-  brand: "bg-accent/15 text-accent",
-  navy: "bg-slate-500/20 text-slate-200",
-  green: "bg-emerald-500/15 text-emerald-400",
-  blue: "bg-blue-500/15 text-blue-400",
-  amber: "bg-amber-500/15 text-amber-400",
+  brand: "bg-blue-600/10 text-blue-700",
+  navy: "bg-navy-800/10 text-navy-800",
+  green: "bg-leaf-500/10 text-leaf-500",
+  blue: "bg-blue-500/10 text-blue-600",
+  amber: "bg-sun-400/20 text-[#9a6a00]",
 };
 
 export function StatCard({
@@ -42,21 +43,21 @@ export function StatCard({
     <div
       aria-label={`${label}: ${value}`}
       className={cn(
-        "relative overflow-hidden rounded-xl border border-white/10 bg-slate-800/50 p-5",
-        "border-s-4 transition-colors hover:bg-slate-800/80",
+        "relative overflow-hidden rounded-xl border border-ink-900/10 bg-white p-5 shadow-soft",
+        "border-s-4 transition-[box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md",
         accentBorder[accent],
         className,
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-sm font-medium text-slate-400">{label}</span>
-          <span className="truncate text-2xl font-extrabold text-white">{value}</span>
+          <span className="text-sm font-medium text-ink-600">{label}</span>
+          <span className="num-fa truncate text-2xl font-extrabold text-ink-900">{value}</span>
           {trend ? (
             <span
               className={cn(
                 "mt-1 text-xs font-semibold",
-                trend.positive ? "text-emerald-400" : "text-red-400",
+                trend.positive ? "text-leaf-500" : "text-red-500",
               )}
             >
               {trend.positive ? "↑" : "↓"} {trend.value}

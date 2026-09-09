@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, setSession, clearSession } from "@/lib/auth/session";
 import { repository } from "@/lib/db/repository";
 import { isSameOriginRequest, csrfRejectedResponse } from "@/lib/csrf";
 import { withRateLimit } from "@/lib/api-middleware";
@@ -83,7 +83,7 @@ async function enableHandler(req: Request) {
     return NextResponse.json({ error: "کد تأیید نادرست است." }, { status: 400 });
   }
 
-  const enabled = await repository.updateUser(user.id, {
+  const enabled = await repository.updateTwoFactor(user.id, {
     twoFactorSecret: parsed.data.secret,
     twoFactorEnabled: true,
   });
@@ -95,6 +95,11 @@ async function enableHandler(req: Request) {
       { status: 500 },
     );
   }
+
+  // updateTwoFactor bumped tokenVersion, which revokes every other session.
+  // Re-issue the CURRENT cookie with the new version so the device that just
+  // proved 2FA isn't itself kicked out.
+  await setSession(enabled);
 
   return NextResponse.json({ ok: true, enabled: true });
 }
@@ -132,7 +137,7 @@ async function disableHandler(req: Request) {
     return NextResponse.json({ error: "رمز عبور فعلی اشتباه است." }, { status: 400 });
   }
 
-  const disabled = await repository.updateUser(user.id, {
+  const disabled = await repository.updateTwoFactor(user.id, {
     twoFactorSecret: null,
     twoFactorEnabled: false,
   });
@@ -142,6 +147,12 @@ async function disableHandler(req: Request) {
       { status: 500 },
     );
   }
+
+  // Stricter than the enable path: turning 2FA OFF is the move an attacker
+  // with a stolen session would make, so bump + clear forces EVERY session
+  // (including this one) to re-authenticate with the password. The real
+  // owner thus gets kicked out and notices the downgrade immediately.
+  await clearSession();
 
   return NextResponse.json({ ok: true, enabled: false });
 }

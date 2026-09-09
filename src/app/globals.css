@@ -29,10 +29,10 @@
 
   /* Theme — dynamically overridden by the hero carousel each slide.
      Defaults match the luxury accent palette. */
-  --theme-accent: #1b4fd4;
-  --theme-accent-hover: #153aa8;
-  --theme-accent-soft: #e8edf8;
-  --theme-accent-soft-hover: #d4dce8;
+  --theme-accent: #1b62e6;
+  --theme-accent-hover: #0f4fc7;
+  --theme-accent-soft: #eef4ff;
+  --theme-accent-soft-hover: #dbe8ff;
   --theme-text-gradient: linear-gradient(120deg, #1E3A5F 0%, #1B4FD4 40%, #D4A017 70%, #F5C518 100%);
   --theme-brand-gradient: linear-gradient(90deg, #1E3A5F 0%, #2563EB 33%, #D4A017 66%, #F5C518 100%);
   --theme-scrim: rgba(30, 58, 95, 0.45);
@@ -299,6 +299,91 @@
     background-image: linear-gradient(to bottom, #9db9e6 55%, transparent 45%);
     background-size: 2px 12px;
     background-repeat: repeat-y;
+  }
+
+  /* ── Basir Language Institute landing ───────── */
+  .container-x {
+    @apply mx-auto w-full max-w-[1240px] px-5 sm:px-8 lg:px-10;
+  }
+
+  /* Persian digits helper */
+  .num-fa {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Reveal on scroll (class-based; Reveal.tsx adds .is-visible) */
+  .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+      opacity 0.6s cubic-bezier(0.25, 1, 0.5, 1),
+      transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+    will-change: opacity, transform;
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ورود اولیه‌ی عناصر Hero (بدون نیاز به IntersectionObserver) */
+  .fade-up {
+    animation: fade-up-landing 0.7s cubic-bezier(0.25, 1, 0.5, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+  @keyframes fade-up-landing {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* Hand-drawn style highlight under a word (روی پس‌زمینه‌ی روشن) */
+  .mark-sun {
+    background-image: linear-gradient(
+      transparent 62%,
+      #ffc531 62%,
+      #ffc531 92%,
+      transparent 92%
+    );
+    background-repeat: no-repeat;
+    padding-inline: 0.08em;
+  }
+
+  /* Horizontal scroller (mobile) */
+  .scroll-x {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 0.5rem;
+  }
+  .scroll-x::-webkit-scrollbar {
+    display: none;
+  }
+  .scroll-x > * {
+    scroll-snap-align: center;
+    flex: 0 0 auto;
+  }
+
+  /* Dotted paper texture for journey section */
+  .dot-grid {
+    background-image: radial-gradient(rgb(11 27 58 / 0.08) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-sm font-semibold text-blue-600;
+  }
+  .eyebrow::before {
+    content: "";
+    @apply block h-2 w-2 rounded-full bg-sun-400;
   }
 }
 

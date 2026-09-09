@@ -53,6 +53,7 @@ export function CourseCard({ course, accentClasses: accentClassesProp }: CourseC
     accent,
     glyph,
     id,
+    slug,
   } = course;
 
   return (
@@ -131,7 +132,7 @@ export function CourseCard({ course, accentClasses: accentClassesProp }: CourseC
             size="sm"
             className="group/btn shadow-sm"
           >
-            <Link href={`/courses/${id}`} aria-label={`شروع درس ${title}`}>
+            <Link href={`/courses/${slug ?? id}`} aria-label={`شروع درس ${title}`}>
               شروع درس
               <ArrowLeft className="size-4 transition-transform duration-base ease-luxury group-hover/btn:-translate-x-0.5" />
             </Link>

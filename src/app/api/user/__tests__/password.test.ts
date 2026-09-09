@@ -64,7 +64,9 @@ function makeReq(body: unknown, origin = "https://baseerno.ir") {
   });
 }
 
-const authenticatedUser = { id: "u-1", name: "Ali", email: "a@b.com", role: "STUDENT" as const };
+// TEACHER — STUDENT passwords are admin-provisioned and fixed (403 by
+// design), so every behavior test below must run as a self-service role.
+const authenticatedUser = { id: "u-1", name: "Ali", email: "a@b.com", role: "TEACHER" as const };
 
 describe("PATCH /api/user/password", () => {
   beforeEach(() => {
@@ -96,6 +98,13 @@ describe("PATCH /api/user/password", () => {
     checkRateLimit.mockReturnValue({ success: false, retryAfter: 30 });
     const res = await PATCH(makeReq({ currentPassword: "old", newPassword: "newpass" }));
     expect(res.status).toBe(429);
+  });
+
+  it("returns 403 for STUDENTS — password is admin-provisioned and fixed", async () => {
+    getCurrentUser.mockResolvedValue({ ...authenticatedUser, role: "STUDENT" as const });
+    const res = await PATCH(makeReq({ currentPassword: "old", newPassword: "newpass" }));
+    expect(res.status).toBe(403);
+    expect(updatePassword).not.toHaveBeenCalled();
   });
 
   it("returns 400 on unparsable JSON body", async () => {

@@ -21,6 +21,10 @@ export function PublicSearch() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
+  // True when the last request failed (5xx/403/network) — distinguishes
+  // "search broke" from "no course matches", which the empty-state copy
+  // used to conflate.
+  const [failed, setFailed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -44,6 +48,7 @@ export function PublicSearch() {
   useEffect(() => {
     if (query.length < 2) {
       setResults([]);
+      setFailed(false);
       // An in-flight request aborted by this transition skips the
       // `finally` reset below — clear the spinner here so the dropdown
       // can't get stuck on "در حال جستجو..." forever.
@@ -61,10 +66,17 @@ export function PublicSearch() {
         if (res.ok) {
           const data = await res.json();
           setResults(data.results ?? []);
+          setFailed(false);
+        } else {
+          // Auth/plan/server failures must NOT masquerade as "no results" —
+          // the user needs to know the search itself is unavailable.
+          setResults([]);
+          setFailed(true);
         }
       } catch (e) {
         if (!(e instanceof DOMException && e.name === "AbortError")) {
-          // network failure — keep previous results
+          setResults([]);
+          setFailed(true);
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -130,6 +142,10 @@ export function PublicSearch() {
                 </a>
               ))}
             </nav>
+          ) : query.length >= 2 && !loading && failed ? (
+            <p className="px-4 py-6 text-center text-sm text-fg-muted">
+              جستجو موقتاً در دسترس نیست. کمی بعد دوباره امتحان کنید.
+            </p>
           ) : query.length >= 2 && !loading ? (
             <p className="px-4 py-6 text-center text-sm text-fg-muted">نتیجه‌ای یافت نشد</p>
           ) : loading ? (

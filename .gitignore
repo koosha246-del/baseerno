@@ -73,3 +73,20 @@ ZCodeProject/
 *.db-shm
 *.db-wal
 .gitkeep
+
+# playwright e2e artifacts
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
+
+# ad-hoc debug scratch at repo root (never commit these)
+/diag*.cjs
+
+# local planning notes (session scratch, not app content)
+/.kilo/plans/
+.next-prodcheck/
+*.log
+bfix.log
+buildfinal3.log
+sfix.log

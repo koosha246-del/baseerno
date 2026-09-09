@@ -12,14 +12,18 @@ cloudinary.config({
 });
 
 /** Folders the client may write into — anything else is rejected. */
-const ALLOWED_FOLDERS = ["baseerno", "avatars", "lessons"];
+const ALLOWED_FOLDERS = ["baseerno", "avatars", "lessons", "homework"];
 
-const MIME_MAGIC_BYTES: Array<{ mime: string; magic: (buf: Buffer) => boolean }> = [
+/** Resource kinds Cloudinary stores differently (raw for documents). */
+type Kind = "image" | "video" | "raw";
+
+const MIME_MAGIC_BYTES: Array<{ mime: string; kind: Kind; magic: (buf: Buffer) => boolean }> = [
   // JPEG: FF D8 FF
-  { mime: "image/jpeg", magic: (b) => b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
+  { mime: "image/jpeg", kind: "image", magic: (b) => b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
   // PNG: 89 50 4E 47 0D 0A 1A 0A
   {
     mime: "image/png",
+    kind: "image",
     magic: (b) =>
       b.length >= 8 &&
       b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 &&
@@ -28,6 +32,7 @@ const MIME_MAGIC_BYTES: Array<{ mime: string; magic: (buf: Buffer) => boolean }>
   // WEBP: "RIFF" .... "WEBP"
   {
     mime: "image/webp",
+    kind: "image",
     magic: (b) =>
       b.length >= 12 &&
       b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP",
@@ -35,19 +40,26 @@ const MIME_MAGIC_BYTES: Array<{ mime: string; magic: (buf: Buffer) => boolean }>
   // GIF: "GIF87a" | "GIF89a"
   {
     mime: "image/gif",
+    kind: "image",
     magic: (b) =>
       b.length >= 6 && (b.toString("latin1", 0, 6) === "GIF87a" || b.toString("latin1", 0, 6) === "GIF89a"),
   },
   // MP4 (ftyp): bytes 4..8 == "ftyp"
-  { mime: "video/mp4", magic: (b) => b.length >= 12 && b.toString("latin1", 4, 8) === "ftyp" },
+  { mime: "video/mp4", kind: "video", magic: (b) => b.length >= 12 && b.toString("latin1", 4, 8) === "ftyp" },
   // WEBM: EBML header (0x1A 0x45 0xDF 0xA3)
-  { mime: "video/webm", magic: (b) => b.length >= 4 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3 },
+  { mime: "video/webm", kind: "video", magic: (b) => b.length >= 4 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3 },
+  // PDF: "%PDF"
+  { mime: "application/pdf", kind: "raw", magic: (b) => b.length >= 4 && b.toString("latin1", 0, 4) === "%PDF" },
+  // Office XML (DOCX/XLSX/PPTX) & ZIP: "PK\x03\x04"
+  { mime: "application/zip", kind: "raw", magic: (b) => b.length >= 4 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04 },
+  // Legacy Office OLE: D0 CF 11 E0
+  { mime: "application/msword", kind: "raw", magic: (b) => b.length >= 4 && b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0 },
 ];
 
 /** Reject uploads whose magic bytes don't match an allowed type. */
-function sniffMime(buffer: Buffer): string | null {
+function sniff(buffer: Buffer): { mime: string; kind: Kind } | null {
   for (const candidate of MIME_MAGIC_BYTES) {
-    if (candidate.magic(buffer)) return candidate.mime;
+    if (candidate.magic(buffer)) return { mime: candidate.mime, kind: candidate.kind };
   }
   return null;
 }
@@ -99,7 +111,7 @@ async function uploadHandler(req: Request) {
   const buffer = Buffer.from(bytes);
 
   // Never trust the client-declared MIME type — sniff the actual bytes.
-  const sniffed = sniffMime(buffer);
+  const sniffed = sniff(buffer);
   if (!sniffed) {
     return NextResponse.json({ error: "فرمت فایل مجاز نیست." }, { status: 400 });
   }
@@ -113,11 +125,11 @@ async function uploadHandler(req: Request) {
 
   try {
     const base64 = buffer.toString("base64");
-    const dataUri = `data:${sniffed};base64,${base64}`;
+    const dataUri = `data:${sniffed.mime};base64,${base64}`;
 
     const result = await cloudinary.uploader.upload(dataUri, {
       folder,
-      resource_type: sniffed.startsWith("video/") ? "video" : "image",
+      resource_type: sniffed.kind,
     });
 
     return NextResponse.json({

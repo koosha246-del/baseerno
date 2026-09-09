@@ -20,6 +20,8 @@ export interface CourseCategory {
  */
 export interface Course {
   id: string;
+  /** SEO slug for the detail URL; falls back to id when null. */
+  slug?: string | null;
   title: string;
   /** Short one-line hook. */
   subtitle: string;

@@ -90,22 +90,49 @@ const config: Config = {
         navy: {
           DEFAULT: "#0e2a54",
           deep: "#0a1f40",
+          // Basir Language Institute landing shades
+          950: "#0a1830",
+          900: "#0f2247",
+          800: "#17305f",
+          700: "#234a8a",
+        },
+        blue: {
+          700: "#0f4fc7",
+          600: "#1b62e6",
+          500: "#2f7bff",
+          100: "#dbe8ff",
+          50: "#eef4ff",
         },
         sun: {
           DEFAULT: "#ffc53d",
           soft: "#fff4d6",
+          500: "#f5b400",
+          400: "#ffc531",
+          100: "#fff1c2",
         },
-        tang: {
-          DEFAULT: "#f4772e",
-          soft: "#feeadd",
+        tangerine: {
+          500: "#ff7a1a",
+          100: "#ffe4d1",
         },
         leaf: {
           DEFAULT: "#27b876",
           soft: "#e2f6ec",
+          500: "#1fa86b",
+          100: "#d7f3e5",
+        },
+        sand: {
+          50: "#f8f7f3",
+          100: "#efede6",
         },
         ink: {
           DEFAULT: "#16273f",
           soft: "#5a6b84",
+          900: "#0b1b3a",
+          // Body-text gray — darkened twice per user feedback (was #47546b,
+          // then #3a4658): now near-ink for strong readability on white.
+          600: "#2b3546",
+          // Meta/captions — darkened so labels stay readable.
+          400: "#4f5a6a",
         },
         "brand-tint": {
           DEFAULT: "#eff5fd",
@@ -131,7 +158,15 @@ const config: Config = {
       },
       fontWeight: { ...typography.fontWeight },
       borderRadius: { ...radii },
-      boxShadow: { ...shadows },
+      boxShadow: {
+        ...shadows,
+        // Basir landing shadows
+        soft: "0 1px 2px rgb(11 27 58 / 0.05), 0 10px 30px -14px rgb(11 27 58 / 0.18)",
+        book: "0 20px 40px -20px rgb(11 27 58 / 0.35)",
+      },
+      spacing: {
+        13: "3.25rem",
+      },
       backdropBlur: { ...blur },
       zIndex: {
         hide: "-1",
@@ -179,6 +214,8 @@ const config: Config = {
       },
       transitionTimingFunction: {
         ...easings,
+        // Basir landing easing
+        "out-quart": "cubic-bezier(0.25, 1, 0.5, 1)",
       },
       keyframes: {
         "fade-in": {

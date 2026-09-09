@@ -19,6 +19,8 @@ import {
 } from "@/components/ui/accordion";
 import { MessageCircleQuestion, Mail, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { buildBreadcrumbLd, ldJson } from "@/lib/seo";
+import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
   title: "سوالات متداول | بصیر نو",
@@ -110,6 +112,18 @@ const faqCategories = [
 export default function FaqPage() {
   return (
     <main id="main-content" className="bg-background pb-20 pt-[calc(var(--header-h)+2rem)]">
+      {/* Breadcrumb JSON-LD (مایکرو‌داده همان بردکرامب بالای صفحه است) */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: ldJson(
+            buildBreadcrumbLd([
+              { name: "خانه", url: siteConfig.url },
+              { name: "سوالات متداول", url: `${siteConfig.url}/faq` },
+            ]),
+          ),
+        }}
+      />
       {/* Breadcrumb */}
       <Container width="page" className="mb-6">
         <Breadcrumb>

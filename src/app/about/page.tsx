@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Container } from "@/components/shared/Container";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
+import { buildBreadcrumbLd, ldJson } from "@/lib/seo";
 import {
   GraduationCap,
   Target,
@@ -70,6 +71,17 @@ const approach = [
 export default function AboutPage() {
   return (
     <main id="main-content" className="bg-background pb-20 pt-[calc(var(--header-h)+2rem)]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: ldJson(
+            buildBreadcrumbLd([
+              { name: "خانه", url: siteConfig.url },
+              { name: "درباره ما", url: `${siteConfig.url}/about` },
+            ]),
+          ),
+        }}
+      />
       <Container width="page">
         {/* Hero */}
         <section className="public-page-hero mb-16 text-right">

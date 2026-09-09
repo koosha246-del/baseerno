@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bell, CheckCheck, Inbox } from "lucide-react";
 import { timeAgo } from "@/lib/time";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { featureEnabled } from "@/lib/phases";
 
 interface Notification {
   id: string;
@@ -51,6 +52,16 @@ export function NotificationDropdown({ userId }: Props) {
     fetchNotifications();
 
     let es: EventSource | null = null;
+    // The stream endpoint is tier-3 (phases.ts liveNotifications). On tier 2
+    // the bell is enabled but the stream would 403 — and since we never
+    // close on error, EventSource would reconnect-loop against a 403
+    // forever. Only open it when the feature is on; tier 2 falls back to
+    // the 30s polling interval below.
+    const liveOn = featureEnabled("liveNotifications");
+    if (!liveOn) {
+      const interval = setInterval(fetchNotifications, 30_000);
+      return () => clearInterval(interval);
+    }
     try {
       es = new EventSource("/api/notifications/stream");
       const onEvent = () => fetchNotifications();
@@ -91,12 +102,12 @@ export function NotificationDropdown({ userId }: Props) {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="relative size-9 rounded-lg bg-white/5 text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
+        className="relative size-9 rounded-lg bg-sand-100 text-ink-600 transition-colors hover:bg-sand-100 hover:text-ink-900"
         aria-label="اعلامیه‌ها"
       >
         <Bell className="mx-auto size-4" />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 left-1 flex size-4 items-center justify-center rounded-full bg-red-500 text-[0.55rem] font-bold text-white ring-2 ring-slate-900">
+          <span className="absolute -top-0.5 left-1 flex size-4 items-center justify-center rounded-full bg-red-500 text-[0.55rem] font-bold text-ink-900 ring-2 ring-white">
             {unreadCount > 9 ? "۹+" : unreadCount}
           </span>
         )}
@@ -105,14 +116,14 @@ export function NotificationDropdown({ userId }: Props) {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-full z-50 mt-1 w-80 overflow-hidden rounded-lg border border-white/10 bg-slate-800 shadow-xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-              <span className="text-sm font-bold text-white">اعلامیه‌ها</span>
+          <div className="absolute left-0 top-full z-50 mt-1 w-80 overflow-hidden rounded-lg border border-ink-900/10 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-ink-900/10 px-4 py-3">
+              <span className="text-sm font-bold text-ink-900">اعلامیه‌ها</span>
               {unreadCount > 0 && (
                 <button
                   type="button"
                   onClick={markAllAsRead}
-                  className="flex items-center gap-1 text-xs text-slate-400 transition-colors hover:text-white"
+                  className="flex items-center gap-1 text-xs text-ink-400 transition-colors hover:text-ink-900"
                 >
                   <CheckCheck className="size-3.5" />
                   خواندن همه
@@ -121,7 +132,7 @@ export function NotificationDropdown({ userId }: Props) {
             </div>
 
             {loading ? (
-              <div className="px-4 py-6 text-center text-sm text-slate-400">
+              <div className="px-4 py-6 text-center text-sm text-ink-400">
                 در حال بارگذاری...
               </div>
             ) : notifications.length === 0 ? (
@@ -139,7 +150,7 @@ export function NotificationDropdown({ userId }: Props) {
                 {notifications.map((n) => (
                   <div
                     key={n.id}
-                    className={`border-b border-white/5 px-4 py-3 transition-colors hover:bg-white/5 ${
+                    className={`border-b border-ink-900/5 px-4 py-3 transition-colors hover:bg-sand-100 ${
                       !n.read ? "bg-accent/5" : ""
                     }`}
                   >
@@ -148,9 +159,9 @@ export function NotificationDropdown({ userId }: Props) {
                         <span className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" />
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-white">{n.title}</p>
-                        <p className="mt-0.5 line-clamp-2 text-xs text-slate-400">{n.body}</p>
-                        <span className="mt-1 block text-[0.65rem] text-slate-500">
+                        <p className="text-sm font-medium text-ink-900">{n.title}</p>
+                        <p className="mt-0.5 line-clamp-2 text-xs text-ink-400">{n.body}</p>
+                        <span className="mt-1 block text-[0.65rem] text-ink-400">
                           {timeAgo(n.createdAt)}
                         </span>
                       </div>
@@ -158,7 +169,7 @@ export function NotificationDropdown({ userId }: Props) {
                         <button
                           type="button"
                           onClick={() => markAsRead(n.id)}
-                          className="shrink-0 text-xs text-slate-500 transition-colors hover:text-white"
+                          className="shrink-0 text-xs text-ink-400 transition-colors hover:text-ink-900"
                         >
                           ✓
                         </button>
@@ -172,7 +183,7 @@ export function NotificationDropdown({ userId }: Props) {
             <Link
               href="/dashboard/notifications"
               onClick={() => setOpen(false)}
-              className="block border-t border-white/10 px-4 py-2.5 text-center text-xs font-medium text-slate-400 transition-colors hover:text-white"
+              className="block border-t border-ink-900/10 px-4 py-2.5 text-center text-xs font-medium text-ink-400 transition-colors hover:text-ink-900"
             >
               مشاهده همه اعلامیه‌ها
             </Link>

@@ -58,7 +58,7 @@ const sections = [
 
 export default function TermsPage() {
   return (
-    <main className="bg-background pb-20 pt-[calc(var(--header-h)+2rem)]">
+    <main id="main-content" className="bg-background pb-20 pt-[calc(var(--header-h)+2rem)]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

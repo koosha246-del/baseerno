@@ -16,9 +16,9 @@ import { siteConfig } from "@/config/site";
  * inconsistently — they often render with no fonts, broken glyphs,
  * or refuse to fetch it altogether.
  */
-const OG_IMAGE = "/og/default.png";
-const OG_IMAGE_WIDTH = 1424;
-const OG_IMAGE_HEIGHT = 752;
+export const OG_IMAGE = "/og/default.png";
+export const OG_IMAGE_WIDTH = 1424;
+export const OG_IMAGE_HEIGHT = 752;
 
 /** Base site metadata applied at the root layout. */
 export function buildBaseMetadata(): Metadata {
