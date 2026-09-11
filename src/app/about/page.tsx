@@ -98,21 +98,21 @@ export default function AboutPage() {
           </p>
         </section>
 
-        {/* Why \"Baseer No\"? */}
+        {/* Why "Basir"? */}
         <section className="mb-16 rounded-3xl border border-kid-coral-200 bg-kid-coral-50 p-8 sm:p-12">
           <div className="grid items-center gap-8 lg:grid-cols-2">
             <div>
               <span className="mb-3 inline-flex items-center gap-2 text-sm font-bold text-kid-coral-600">
                 <Sparkles className="size-4" />
-                چرا بصیر نو؟
+                چرا آموزشگاه بصیر؟
               </span>
               <h2 className="font-display text-2xl font-extrabold text-fg-primary sm:text-3xl">
-                «بصیر» یعنی بینا. «نو» یعنی تازه.
+                «بصیر» یعنی بینا.
               </h2>
               <p className="mt-4 text-base leading-loose text-fg-secondary">
-                ترکیبش می‌شه: «بینش تازه». دقیقاً کاریه که ما می‌کنیم — کمک می‌کنیم
-                زبان‌آموزان جهان رو با چشم تازه‌ای ببینند، انگلیسی رو
-                با روش درست یاد بگیرند، و به تسلط برسند.
+                بینا بودن یعنی دیدن مسیر قبل از قدم گذاشتن. دقیقاً کاریه که ما می‌کنیم —
+                با تعیین سطح درست، زبان‌آموز می‌فهمد کجای مسیر است؛ و قدم‌به‌قدم،
+                انگلیسی را با روش درست یاد می‌گیرد و به تسلط می‌رسد.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -152,7 +152,7 @@ export default function AboutPage() {
           <div className="relative overflow-hidden rounded-[2.5rem] shadow-lg">
             <Image
               src="/about/mission.jpg"
-              alt="کلاس یادگیری زبان انگلیسی بصیر نو"
+              alt="کلاس یادگیری زبان انگلیسی آموزشگاه بصیر"
               width={800}
               height={600}
               className="h-80 w-full object-cover lg:h-full"
@@ -235,11 +235,11 @@ export default function AboutPage() {
             آماده‌ای شروع کنی؟
           </h2>
           <p className="mx-auto mt-3 max-w-md text-fg-secondary">
-            اولین درس رایگانه. بدون تعهد، بدون کارت.
+            با یک جلسه تعیین سطح رایگان شروع کن؛ بدون تعهد، بدون کارت.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Button asChild variant="brand" size="lg">
-              <Link href="/register">ثبت‌نام رایگان</Link>
+              <Link href="/#register">تعیین سطح و ثبت‌نام</Link>
             </Button>
             <Button asChild variant="outline" size="lg">
               <Link href="/courses">دیدن دوره‌ها</Link>

@@ -29,7 +29,8 @@ import { buildPageMetadata, buildFaqLd, ldJson } from "@/lib/seo";
  * متادیتای layout را جایگزین می‌کند).
  */
 export const metadata: Metadata = buildPageMetadata({
-  title: `${site.brand} | آموزش زبان انگلیسی کودکان و نوجوانان`,
+  // بدون پسوند برند — template خودش «| آموزشگاه زبان بصیر» می‌چسباند
+  title: "آموزش زبان انگلیسی کودکان و نوجوانان",
   description: `${site.tagline}؛ با تعیین سطح، مسیر آموزشی مشخص و منابع استاندارد.`,
   path: "/",
 });

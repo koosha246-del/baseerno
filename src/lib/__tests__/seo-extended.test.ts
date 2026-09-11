@@ -167,7 +167,7 @@ describe("buildPageMetadata", () => {
     expect(meta.title).toBe("حریم خصوصی");
     expect(meta.description).toBe("توضیح");
     expect(meta.alternates?.canonical).toBe("/privacy");
-    expect(meta.openGraph?.title).toContain("بصیر نو");
+    expect(meta.openGraph?.title).toContain("آموزشگاه زبان بصیر");
     expect(meta.openGraph?.url).toContain("/privacy");
     expect(meta.openGraph?.images).toBeDefined();
     expect((meta.twitter as { card?: string } | undefined)?.card).toBe("summary_large_image");
@@ -180,8 +180,8 @@ describe("buildPageMetadata", () => {
       description: "د",
       path: "/contact",
     });
-    expect(meta.openGraph?.title).toBe("تماس با ما | بصیر نو");
-    expect(meta.twitter?.title).toBe("تماس با ما | بصیر نو");
+    expect(meta.openGraph?.title).toBe("تماس با ما | آموزشگاه زبان بصیر");
+    expect(meta.twitter?.title).toBe("تماس با ما | آموزشگاه زبان بصیر");
   });
 });
 

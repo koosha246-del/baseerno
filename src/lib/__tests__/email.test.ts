@@ -36,7 +36,7 @@ vi.mock("@/lib/env", () => ({
 
 vi.mock("@/config/site", () => ({
   siteConfig: {
-    name: "بصیر نو",
+    name: "آموزشگاه زبان بصیر",
     url: "https://baseerno.ir",
     contact: { email: "info@baseerno.ir" },
   },

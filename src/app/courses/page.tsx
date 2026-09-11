@@ -17,7 +17,7 @@ import { siteConfig } from "@/config/site";
 export const metadata: Metadata = {
   title: "همه دوره‌ها",
   description:
-    "فهرست دوره‌های منتشرشده زبان انگلیسی بصیر نو با امکان جست‌وجو و فیلتر بر اساس مهارت.",
+    "فهرست دوره‌های منتشرشده آموزشگاه زبان بصیر با امکان جست‌وجو و فیلتر بر اساس مهارت.",
   alternates: {
     canonical: "/courses",
   },
@@ -26,15 +26,15 @@ export const metadata: Metadata = {
     locale: siteConfig.locale,
     url: `${siteConfig.url}/courses`,
     siteName: siteConfig.name,
-    title: "همه دوره‌های زبان انگلیسی | بصیر نو",
+    title: "همه دوره‌های زبان انگلیسی | آموزشگاه زبان بصیر",
     description:
-      "فهرست دوره‌های منتشرشده زبان انگلیسی بصیر نو با امکان جست‌وجو و فیلتر بر اساس مهارت.",
+      "فهرست دوره‌های منتشرشده آموزشگاه زبان بصیر با امکان جست‌وجو و فیلتر بر اساس مهارت.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "همه دوره‌های زبان انگلیسی | بصیر نو",
+    title: "همه دوره‌های زبان انگلیسی | آموزشگاه زبان بصیر",
     description:
-      "فهرست دوره‌های منتشرشده زبان انگلیسی بصیر نو با امکان جست‌وجو و فیلتر بر اساس مهارت.",
+      "فهرست دوره‌های منتشرشده آموزشگاه زبان بصیر با امکان جست‌وجو و فیلتر بر اساس مهارت.",
   },
 };
 
@@ -120,11 +120,11 @@ export default async function CoursesPage() {
             </p>
             <div className="mt-6">
               <Link
-                href="/register"
+                href="/#register"
                 className="inline-flex items-center gap-2 rounded-pill bg-brand-gradient px-8 py-3 text-sm font-bold text-white shadow-glow transition-all hover:scale-105 hover:shadow-lg"
               >
                 <BookOpen className="size-4" />
-                ثبت‌نام رایگان
+                تعیین سطح و ثبت‌نام
               </Link>
             </div>
           </ScrollReveal>

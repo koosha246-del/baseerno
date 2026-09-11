@@ -1,5 +1,5 @@
 /**
- * Design Tokens — بصیر نو (Baseer No)
+ * Design Tokens — آموزشگاه زبان بصیر (Basir Language Academy)
  * Single source of truth for the entire design system.
  *
  * Direction: "Bright Editorial Classroom"

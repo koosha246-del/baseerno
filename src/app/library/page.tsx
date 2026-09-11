@@ -7,7 +7,7 @@ import { LibraryClient } from "./LibraryClient";
 export const metadata: Metadata = buildPageMetadata({
   title: "کتابخانه",
   description:
-    "کتاب‌های تدریس‌شده در آکادمی بصیر نو — منابع اصلی دوره‌های زبان انگلیسی برای دانلود.",
+    "کتاب‌های تدریس‌شده در آموزشگاه زبان بصیر — منابع اصلی مسیر آموزشی برای هر مرحله.",
   path: "/library",
 });
 

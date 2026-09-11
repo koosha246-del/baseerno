@@ -9,7 +9,7 @@ import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "استعلام گواهی‌نامه",
-  description: "اعتبار گواهی‌نامه‌های صادرشده بصیر نو را بررسی کنید.",
+  description: "اعتبار گواهی‌نامه‌های صادرشده آموزشگاه زبان بصیر را بررسی کنید.",
   // Verification pages are public reference lookups; indexing them leaks
   // nothing (certificate numbers are unguessable) and helps employers
   // confirm via a plain URL search.
@@ -62,7 +62,7 @@ export default async function VerifyCertificatePage({
                     گواهی‌نامه معتبر است
                   </h2>
                   <p className="text-sm text-emerald-700/80">
-                    این مدرک در سامانه بصیر نو ثبت شده و اصیل است.
+                    این مدرک در سامانه آموزشگاه زبان بصیر ثبت شده و اصیل است.
                   </p>
                 </div>
               </div>

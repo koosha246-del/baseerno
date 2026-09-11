@@ -31,7 +31,7 @@ export function buildBaseMetadata(): Metadata {
     description: siteConfig.description,
     keywords: [
       "آموزش زبان انگلیسی",
-      "بصیر نو",
+      "آموزشگاه زبان بصیر",
       "English learning",
       "گرامر انگلیسی",
       "آموزش آیلتس",
@@ -137,7 +137,8 @@ export function buildPageMetadata(opts: {
 
 /** EducationalOrganization + Organization JSON-LD. */
 export function buildOrganizationLd() {
-  const sameAs = Object.values(siteConfig.social);
+  // فقط کانال‌های واقعی (با مقدار غیرخالی) در sameAs بیایند
+  const sameAs = Object.values(siteConfig.social).filter(Boolean);
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -156,7 +157,7 @@ export function buildOrganizationLd() {
         address: {
           "@type": "PostalAddress",
           streetAddress: siteConfig.contact.address,
-          addressLocality: "تهران",
+          addressLocality: "همدان",
           addressCountry: "IR",
         },
         sameAs,

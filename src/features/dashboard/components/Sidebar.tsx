@@ -49,7 +49,7 @@ export function Sidebar({ role, userName, collapsed = false, onToggle }: Sidebar
         </div>
         {!collapsed ? (
           <div className="flex flex-col overflow-hidden">
-            <span className="truncate text-sm font-bold text-white">بصیر نو</span>
+            <span className="truncate text-sm font-bold text-white">آموزشگاه بصیر</span>
             <span className="truncate text-[0.65rem] text-white/60">
               {role === "STUDENT" ? "پنل زبان‌آموز" : role === "TEACHER" ? "پنل مدرس" : "پنل مدیریت"}
             </span>

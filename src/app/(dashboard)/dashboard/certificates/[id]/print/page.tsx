@@ -44,7 +44,7 @@ export default async function CertificatePrintPage({ params }: PageProps) {
       certificateNumber={cert.certificateNumber}
       issueDate={cert.issueDate}
       durationHours={course.durationHours}
-      mentorName={mentor?.name ?? "بصیر نو"}
+      mentorName={mentor?.name ?? "آموزشگاه زبان بصیر"}
     />
   );
 }

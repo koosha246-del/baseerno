@@ -107,7 +107,7 @@ export async function sendLoginOtp(rawPhone: string): Promise<OtpSendResponse> {
       // Dev-only convenience: the code is logged server-side, never
       // returned over HTTP.
       console.log(`[DEMO OTP] ${demo.name} → ${code}`);
-      await sendSms(phone, `کد ورود شما به بصیر نو: ${code} (۲ دقیقه معتبر است)`);
+      await sendSms(phone, `کد ورود شما به آموزشگاه بصیر: ${code} (۲ دقیقه معتبر است)`);
       return { ok: true };
     }
     // Anti-enumeration: identical success shape for unknown phones.
@@ -136,7 +136,7 @@ export async function sendLoginOtp(rawPhone: string): Promise<OtpSendResponse> {
 
   const sent = await sendSms(
     phone,
-    `کد ورود شما به بصیر نو: ${code} (۲ دقیقه معتبر است)`,
+    `کد ورود شما به آموزشگاه بصیر: ${code} (۲ دقیقه معتبر است)`,
   );
   if (!sent.ok) {
     console.error("[otp] SMS delivery failed — invalidating the minted code");

@@ -291,7 +291,7 @@ export function ScrollAnimation() {
                 animation: "scroll-pulse 1.4s ease-in-out infinite",
               }}
             />
-            بصیر نو · در حال بارگذاری
+            آموزشگاه بصیر · در حال بارگذاری
           </div>
           <h1
             style={{

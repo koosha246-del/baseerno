@@ -11,8 +11,8 @@ import { messages, type Locale, type MessagePath } from "./messages";
  * Resolve a message path with explicit locale (for server components / SSR).
  *
  * @example
- * resolveMessage("home.welcome.badge", { name: "بصیر نو" }, "fa")
- * // → "خوش اومدی به بصیر نو"
+ * resolveMessage("home.welcome.badge", { name: "آموزشگاه بصیر" }, "fa")
+ * // → "خوش اومدی به آموزشگاه بصیر"
  */
 export function resolveMessage(
   path: MessagePath,

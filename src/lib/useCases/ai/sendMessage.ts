@@ -60,7 +60,7 @@ async function buildTurns(
   const history = await repository.listChatMessages(conversationId, { take: 10 });
 
   const systemParts = [
-    "تو دستیار یادگیری «بصیر نو» هستی — پلتفرم آموزش آنلاین زبان انگلیسی برای فارسی‌زبانان.",
+    "تو دستیار یادگیری «آموزشگاه زبان بصیر» هستی — آموزشگاه زبان انگلیسی برای کودکان و نوجوانان.",
     "به فارسی پاسخ بده، مختصر و مفید (حداکثر ۲۰۰ توکن).",
   ];
   if (course) {

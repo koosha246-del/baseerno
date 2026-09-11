@@ -36,7 +36,7 @@ describe("totp", () => {
   });
 
   it("buildOtpauthUri includes secret and issuer", () => {
-    const uri = buildOtpauthUri("ABC234", "user@example.com", "بصیر نو");
+    const uri = buildOtpauthUri("ABC234", "user@example.com", "Basir Academy");
     expect(uri).toContain("otpauth://totp/");
     expect(uri).toContain("secret=ABC234");
     expect(uri).toContain("issuer=");

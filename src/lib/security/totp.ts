@@ -88,7 +88,7 @@ export function verifyCode(secret: string, code: string): boolean {
 }
 
 /** Build an otpauth:// URI for QR provisioning in a 2FA setup screen. */
-export function buildOtpauthUri(secret: string, accountName: string, issuer = "بصیر نو"): string {
+export function buildOtpauthUri(secret: string, accountName: string, issuer = "Basir Academy"): string {
   return (
     `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(accountName)}` +
     `?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`

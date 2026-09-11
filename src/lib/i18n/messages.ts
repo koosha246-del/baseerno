@@ -1,5 +1,5 @@
 /**
- * Translation messages for بصیر نو (Baseer No).
+ * Translation messages for آموزشگاه زبان بصیر (Basir Language Academy).
  *
  * Currently supports: Persian (fa) — default
  * English (en) — full key parity with fa, enforced by scripts/i18n-audit.ts.
@@ -50,7 +50,7 @@ export const messages = {
         emptyDesc: "به‌زودی درس‌های جدید می‌آیند.",
       },
       why: {
-        eyebrow: "چرا بصیر نو",
+        eyebrow: "چرا آموزشگاه بصیر",
         title: "۴ دلیل که ما فرق داریم",
         description: "ما فقط آموزش نمی‌دهیم — روش یادگیری را طراحی کرده‌ایم.",
         reasons: {

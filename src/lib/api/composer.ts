@@ -65,7 +65,7 @@ import { type RateLimitConfig } from "@/lib/rate-limit";
 
 // ─── Public types ─────────────────────────────────────────────────
 
-/** Roles available in the بصیر نو platform. Kept narrow so `auth.roles`
+/** Roles available in the Basir academy platform. Kept narrow so `auth.roles`
  *  fails typecheck if a typo slips through. */
 export type Role = "STUDENT" | "TEACHER" | "ADMIN";
 
