@@ -21,6 +21,7 @@ import type { SafeUser } from "./types";
 import { env } from "@/lib/env";
 import { observe } from "@/lib/metrics";
 import { withUtcSession } from "./conn";
+import { SOFT_DELETE_MODELS, withSoftDeleteFilter } from "./soft-delete";
 
 const databaseUrl = env.DATABASE_URL;
 
@@ -99,33 +100,6 @@ if (!env.isProduction) {
  * Models without a `deletedAt` column (EmailOutbox, CourseSearch) are
  * passed through untouched.
  */
-const SOFT_DELETE_MODELS = new Set([
-  "User",
-  "Course",
-  "Enrollment",
-  "Grade",
-  "Certificate",
-  "Payment",
-  "Message",
-  "PasswordReset",
-  "Notification",
-  "Lesson",
-  "LessonProgress",
-  "Conversation",
-  "ChatMessage",
-  "Section",
-  "Quiz",
-  "Question",
-]);
-
-function withSoftDeleteFilter<T extends { deletedAt?: unknown }>(where: T | undefined): T {
-  if (!where) return { deletedAt: null } as T;
-  // If the caller explicitly references `deletedAt` (e.g. a restore flow
-  // or an admin "show deleted" toggle), don't override their intent.
-  if (Object.prototype.hasOwnProperty.call(where, "deletedAt")) return where;
-  return { ...where, deletedAt: null };
-}
-
 /**
  * Wrap a raw Prisma client with the soft-delete extension. Used for both
  * the primary client (`prisma`) and the optional read-replica client so

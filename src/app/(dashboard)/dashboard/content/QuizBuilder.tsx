@@ -8,6 +8,8 @@ interface QuestionDraft {
   type: "multiple_choice" | "true_false" | "short_answer";
   options: string[];
   correctIndex: number;
+  /** Reference answer for written questions — shown to the reviewer. */
+  correctText: string;
   points: number;
 }
 
@@ -17,7 +19,14 @@ interface Props {
 }
 
 function emptyQuestion(): QuestionDraft {
-  return { text: "", type: "multiple_choice", options: ["", ""], correctIndex: 0, points: 1 };
+  return {
+    text: "",
+    type: "multiple_choice",
+    options: ["", ""],
+    correctIndex: 0,
+    correctText: "",
+    points: 1,
+  };
 }
 
 /**
@@ -89,6 +98,7 @@ export function QuizBuilder({ lessonId, lessonTitle }: Props) {
             type: q.type,
             options: q.type === "true_false" ? ["درست", "نادرست"] : q.options.map((o) => o.trim()),
             correctIndex: q.correctIndex,
+            correctText: q.type === "short_answer" ? q.correctText.trim() || undefined : undefined,
             points: q.points,
           })),
         }),
@@ -202,7 +212,18 @@ export function QuizBuilder({ lessonId, lessonTitle }: Props) {
                   </div>
 
                   {q.type === "short_answer" ? (
-                    <p className="text-xs text-fg-muted">تصحیح دستی — توسط مدرس در دفتر نمرات.</p>
+                    <div className="flex flex-col gap-1">
+                      <input
+                        type="text"
+                        value={q.correctText}
+                        onChange={(e) => updateQuestion(qi, { correctText: e.target.value })}
+                        placeholder="پاسخ نمونه (اختیاری — فقط برای تصحیح مدرس)"
+                        className="w-full rounded-lg border border-ink-900/10 bg-white px-3 py-1.5 text-sm focus:border-accent focus:outline-none"
+                      />
+                      <p className="text-xs text-fg-muted">
+                        تصحیح دستی — مدرس از پنل «آزمون‌های در انتظار تصحیح» نمره می‌دهد.
+                      </p>
+                    </div>
                   ) : (
                     <div className="flex flex-col gap-1.5">
                       {q.options.map((opt, oi) => (

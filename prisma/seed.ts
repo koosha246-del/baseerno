@@ -2,6 +2,22 @@ import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { withUtcSession } from "../src/lib/db/conn";
 
+/**
+ * DEVELOPMENT / CI ONLY.
+ *
+ * This seed deletes every row before inserting demo users, courses and
+ * payments. Running it against production would destroy real data, so it
+ * requires an explicit opt-in and refuses to run under NODE_ENV=production.
+ */
+if (process.env.NODE_ENV === "production" || process.env.ALLOW_DESTRUCTIVE_SEED !== "yes") {
+  console.error(
+    "خطا: prisma/seed.ts deletes ALL rows and creates demo accounts.\n" +
+      "   It is for local development and CI only.\n" +
+      "   Set ALLOW_DESTRUCTIVE_SEED=yes to confirm (never on production).",
+  );
+  process.exit(1);
+}
+
 const adapter = new PrismaPg({ connectionString: withUtcSession(process.env.DATABASE_URL!) });
 const prisma = new PrismaClient({ adapter });
 
@@ -152,7 +168,7 @@ async function main() {
       level: "مبتدی مطلق",
       category: "grammar",
       durationHours: 18,
-      lessons: 64,
+      lessons: 0,
       rating: 4.9,
       glyph: "📘",
       accent: "violet",
@@ -187,7 +203,7 @@ async function main() {
       level: "مقدماتی",
       category: "grammar",
       durationHours: 24,
-      lessons: 82,
+      lessons: 0,
       rating: 4.8,
       glyph: "✏️",
       accent: "pink",
@@ -222,7 +238,7 @@ async function main() {
       level: "مقدماتی تا متوسط",
       category: "vocabulary",
       durationHours: 16,
-      lessons: 48,
+      lessons: 0,
       rating: 4.9,
       glyph: "📚",
       accent: "orchid",
@@ -257,7 +273,7 @@ async function main() {
       level: "پیشرفته",
       category: "ielts",
       durationHours: 28,
-      lessons: 96,
+      lessons: 0,
       rating: 5.0,
       glyph: "🎯",
       accent: "amber",
@@ -323,6 +339,18 @@ async function main() {
   });
 
   console.log("  ✅ Lessons: +6 across grammar/vocabulary courses");
+
+  // Keep Course.lessons (a denormalized display count) honest. The old seed
+  // wrote marketing numbers (64/82/48/96) while creating only 3 lessons each,
+  // which made progress and course cards lie about the catalog size.
+  for (const course of [c1, c2, c3, c4]) {
+    const lessonCount = await prisma.lesson.count({ where: { courseId: course.id } });
+    await prisma.course.update({
+      where: { id: course.id },
+      data: { lessons: lessonCount },
+    });
+  }
+  console.log("  ✅ Course.lessons synchronized with actual Lesson rows");
 
   // ─── Enrollments ───────────────────────────────────────────────
   const e1 = await prisma.enrollment.create({

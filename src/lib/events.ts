@@ -28,8 +28,59 @@ export type AppEvent =
   | { type: "enrollment:free"; userId: string; courseId: string; courseName: string }
   | { type: "course:completed"; userId: string; courseId: string; courseName: string }
   | { type: "grade:posted"; userId: string; courseId: string; courseName: string; score: number }
+  | {
+      type: "grade:updated";
+      gradeId: string;
+      userId: string;
+      courseId: string;
+      courseName: string;
+      score: number;
+      previousScore: number;
+      actorId: string;
+    }
+  | {
+      type: "grade:deleted";
+      gradeId: string;
+      userId: string;
+      courseId: string;
+      courseName: string;
+      score: number;
+      actorId: string;
+    }
+  | {
+      type: "quiz:reviewed";
+      attemptId: string;
+      userId: string;
+      courseId: string;
+      courseName: string;
+      score: number;
+      passed: boolean;
+      reviewerId: string;
+    }
+  | {
+      type: "report:withdrawn";
+      reportId: string;
+      studentId: string;
+      teacherId: string;
+      reportTitle: string;
+    }
+  | {
+      type: "user:login-failed";
+      userId: string | null;
+      identifierKind: "email" | "phone" | "nationalId" | "unknown";
+      reason: "unknown" | "password" | "2fa";
+      locked: boolean;
+    }
   | { type: "message:sent"; senderId: string; receiverId: string; senderName: string }
   | { type: "certificate:issued"; userId: string; courseName: string }
+  | { type: "report-card:shared"; studentId: string; createdById: string }
+  | {
+      type: "report:sent";
+      studentId: string;
+      teacherId: string;
+      reportTitle: string;
+      reportId: string;
+    }
   | { type: "payment:created"; userId: string; courseId: string; amount: number }
   | { type: "contact:submitted"; name: string; email: string; subject: string; message: string }
   | { type: "course:updated"; courseId: string }
@@ -133,13 +184,27 @@ on("enrollment:completed", async (event) => {
   for (const tag of tags) await revalidateTag(tag);
 });
 
-on("grade:posted", async (event) => {
+async function revalidateGradeTags(userId: string, courseId: string) {
   const { grades, enrollments, course, user, reports } = await getCACHE_TAGS();
   await revalidateTag(grades);
   await revalidateTag(enrollments);
-  await revalidateTag(course(event.courseId));
-  await revalidateTag(user(event.userId));
+  await revalidateTag(course(courseId));
+  await revalidateTag(user(userId));
   await revalidateTag(reports);
+}
+
+on("grade:posted", async (event) => {
+  await revalidateGradeTags(event.userId, event.courseId);
+});
+
+// Editing/deleting a grade must invalidate the same tags so the recalculated
+// average is never served from a stale cache (B-05).
+on("grade:updated", async (event) => {
+  await revalidateGradeTags(event.userId, event.courseId);
+});
+
+on("grade:deleted", async (event) => {
+  await revalidateGradeTags(event.userId, event.courseId);
 });
 
 on("course:completed", async (event) => {
@@ -263,6 +328,101 @@ on("certificate:issued", async (event) => {
   });
 });
 
+// ─── Report card + progress report subscriptions ───────────────────
+
+/** A share link was created — tell the STUDENT their card is now linkable. */
+on("report-card:shared", async (event) => {
+  // A student creating their own link does not need a notification.
+  if (event.createdById === event.studentId) return;
+
+  const { repository } = await import("@/lib/db/repository");
+  try {
+    await repository.createNotification({
+      userId: event.studentId,
+      type: "info",
+      title: "لینک کارنامه ساخته شد",
+      body: "یک لینک عمومی برای کارنامه شما ساخته شد. از صفحه نمرات می‌توانید آن را ببینید یا لغو کنید.",
+      link: "/dashboard/grades",
+    });
+  } catch (err) {
+    console.error("[events] report-card:shared notify failed:", err);
+  }
+  await pushRealtime(event.studentId, {
+    type: "notification",
+    title: "لینک کارنامه ساخته شد",
+    body: "یک لینک عمومی برای کارنامه شما ساخته شد.",
+    link: "/dashboard/grades",
+  });
+});
+
+/** A progress report was published — notify the student it is ready. */
+on("quiz:reviewed", async (event) => {
+  const { repository } = await import("@/lib/db/repository");
+  const body = event.passed
+    ? `آزمون شما تصحیح شد: ${event.score} از ۱۰۰ — قبول.`
+    : `آزمون شما تصحیح شد: ${event.score} از ۱۰۰.`;
+  try {
+    await repository.createNotification({
+      userId: event.userId,
+      type: "info",
+      title: "نتیجه تصحیح آزمون",
+      body: `${body} (${event.courseName})`,
+      link: "/dashboard/courses",
+    });
+  } catch (err) {
+    console.error("[events] quiz:reviewed notify failed:", err);
+  }
+  await pushRealtime(event.userId, {
+    type: "notification",
+    title: "نتیجه تصحیح آزمون",
+    body,
+    link: "/dashboard/courses",
+  });
+});
+
+on("report:withdrawn", async (event) => {
+  const { repository } = await import("@/lib/db/repository");
+  const body = `گزارش «${event.reportTitle}» توسط معلم پس گرفته شد.`;
+  try {
+    await repository.createNotification({
+      userId: event.studentId,
+      type: "info",
+      title: "گزارش کار پس گرفته شد",
+      body,
+      link: "/dashboard/student-reports",
+    });
+  } catch (err) {
+    console.error("[events] report:withdrawn notify failed:", err);
+  }
+  await pushRealtime(event.studentId, {
+    type: "notification",
+    title: "گزارش کار پس گرفته شد",
+    body,
+    link: "/dashboard/student-reports",
+  });
+});
+
+on("report:sent", async (event) => {
+  const { repository } = await import("@/lib/db/repository");
+  try {
+    await repository.createNotification({
+      userId: event.studentId,
+      type: "success",
+      title: "گزارش کار جدید",
+      body: `گزارش «${event.reportTitle}» از سوی معلم شما ارسال شد.`,
+      link: "/dashboard/student-reports",
+    });
+  } catch (err) {
+    console.error("[events] report:sent notify failed:", err);
+  }
+  await pushRealtime(event.studentId, {
+    type: "notification",
+    title: "گزارش کار جدید",
+    body: `گزارش «${event.reportTitle}» از سوی معلم شما ارسال شد.`,
+    link: "/dashboard/student-reports",
+  });
+});
+
 // ─── Email subscriptions ───────────────────────────────────────────
 
 on("user:registered", async (event) => {
@@ -355,6 +515,82 @@ on("certificate:issued", async (event) => {
     targetType: "User",
     targetId: event.userId,
     meta: { courseName: event.courseName },
+  });
+});
+
+on("report-card:shared", async (event) => {
+  await writeAudit({
+    actorId: event.createdById,
+    action: "report_card.shared",
+    targetType: "User",
+    targetId: event.studentId,
+  });
+});
+
+on("report:sent", async (event) => {
+  await writeAudit({
+    actorId: event.teacherId,
+    action: "report.sent",
+    targetType: "StudentReport",
+    targetId: event.reportId,
+    meta: { studentId: event.studentId, title: event.reportTitle },
+  });
+});
+
+on("grade:updated", async (event) => {
+  await writeAudit({
+    actorId: event.actorId,
+    action: "grade.updated",
+    targetType: "Grade",
+    targetId: event.gradeId,
+    meta: {
+      studentId: event.userId,
+      courseId: event.courseId,
+      from: event.previousScore,
+      to: event.score,
+    },
+  });
+});
+
+on("grade:deleted", async (event) => {
+  await writeAudit({
+    actorId: event.actorId,
+    action: "grade.deleted",
+    targetType: "Grade",
+    targetId: event.gradeId,
+    meta: { studentId: event.userId, courseId: event.courseId, score: event.score },
+  });
+});
+
+on("quiz:reviewed", async (event) => {
+  await writeAudit({
+    actorId: event.reviewerId,
+    action: "quiz.reviewed",
+    targetType: "QuizAttempt",
+    targetId: event.attemptId,
+    meta: { studentId: event.userId, courseId: event.courseId, score: event.score, passed: event.passed },
+  });
+});
+
+on("report:withdrawn", async (event) => {
+  await writeAudit({
+    actorId: event.teacherId,
+    action: "report.withdrawn",
+    targetType: "StudentReport",
+    targetId: event.reportId,
+    meta: { studentId: event.studentId, title: event.reportTitle },
+  });
+});
+
+// Failed logins are security events: record them (never the password), and
+// include the account only when it actually resolved.
+on("user:login-failed", async (event) => {
+  await writeAudit({
+    actorId: event.userId,
+    action: event.locked ? "auth.login-locked" : "auth.login-failed",
+    targetType: "User",
+    targetId: event.userId,
+    meta: { reason: event.reason, identifierKind: event.identifierKind },
   });
 });
 

@@ -156,6 +156,9 @@ jobs:
       - run: npm ci
 
       - name: Apply migrations + seed demo data
+        # The seed is destructive by design; CI uses a throwaway service DB.
+        env:
+          ALLOW_DESTRUCTIVE_SEED: "yes"
         run: |
           npx prisma migrate deploy
           npm run db:seed

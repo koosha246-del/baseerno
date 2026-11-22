@@ -40,6 +40,7 @@ async function sendMessageHandler(req: Request) {
     ...parsed.data,
     senderId: user.id,
     senderName: user.name,
+    senderRole: user.role,
   });
   return buildUseCaseResponse(result);
 }

@@ -60,7 +60,7 @@ export const messages = {
           },
           teachers: {
             title: "اساتید متخصص زبان",
-            desc: "مدرس‌های ما مدرک بین‌المللی TESOL/TEFL دارند و حداقل ۵ سال سابقه تدریس به فارسی‌زبانان.",
+            desc: "کلاس‌ها را مدرس‌های زبان انگلیسی آموزشگاه با برنامهٔ درسی مشخص و متناسب با سن زبان‌آموز برگزار می‌کنند.",
           },
           skills: {
             title: "تمرین هر ۴ مهارت",
@@ -73,11 +73,11 @@ export const messages = {
         },
       },
       cta: {
-        badge: "اولین درس رایگان",
+        badge: "تعیین سطح و ثبت‌نام",
         title: "آماده‌ای شروع کنی؟",
         description:
-          "ثبت‌نام کمتر از ۳۰ ثانیه طول می‌کشه. اولین درس رایگانه. بدون تعهد، بدون کارت.",
-        register: "ثبت‌نام رایگان",
+          "فرم را پر کن تا برای تعیین سطح و انتخاب کلاس مناسب با تو تماس بگیریم.",
+        register: "ثبت‌نام",
         question: "سوالی دارم",
       },
     },
@@ -184,7 +184,7 @@ export const messages = {
         emptyDesc: "New lessons are coming soon.",
       },
       why: {
-        eyebrow: "Why Baseer No",
+        eyebrow: "Why Basir",
         title: "4 Reasons We're Different",
         description: "We don't just teach — we've designed the way you learn.",
         reasons: {
@@ -194,7 +194,7 @@ export const messages = {
           },
           teachers: {
             title: "Specialized Language Instructors",
-            desc: "Our teachers hold international TESOL/TEFL certificates and have at least 5 years of experience teaching Persian speakers.",
+            desc: "Classes are taught by the academy's English instructors with a clear, age-appropriate syllabus.",
           },
           skills: {
             title: "All 4 Skills Practiced",
@@ -207,11 +207,11 @@ export const messages = {
         },
       },
       cta: {
-        badge: "First Lesson Free",
+        badge: "Placement & Enrollment",
         title: "Ready to Get Started?",
         description:
-          "Signing up takes under 30 seconds. The first lesson is free. No commitment, no card.",
-        register: "Sign Up Free",
+          "Fill in the form and we'll call you to arrange a placement test and the right class.",
+        register: "Sign Up",
         question: "I Have a Question",
       },
     },

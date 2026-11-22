@@ -158,7 +158,7 @@ async function sendViaResend(input: SendEmailFnInput): Promise<void> {
  *
  * Designed to be called by:
  *  1. A long-running worker (`worker/email-worker.ts`)
- *  2. A Vercel Cron Job (`/api/cron/email`)
+ *  2. An external cron job calling `/api/cron/email`
  *  3. A manual script
  *
  * @param batchSize Max emails to process in one run (default 10).

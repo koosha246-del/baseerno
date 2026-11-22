@@ -60,6 +60,8 @@ export async function sumPaymentsByUser(opts: {
     where: {
       ...(opts?.userId ? { userId: opts.userId } : {}),
       ...(opts?.status ? { status: opts.status } : {}),
+      // aggregate is not soft-delete aware (B-10).
+      deletedAt: null,
     },
     _sum: { amount: true },
   });
@@ -141,7 +143,7 @@ export async function markPaymentFailed(id: string) {
 
 export async function totalRevenue(db: typeof prisma = prisma): Promise<number> {
   const result = await db.payment.aggregate({
-    where: { status: "PAID" },
+    where: { status: "PAID", deletedAt: null },
     _sum: { amount: true },
   });
   return result._sum.amount ?? 0;
@@ -150,7 +152,11 @@ export async function totalRevenue(db: typeof prisma = prisma): Promise<number> 
 /** Single-query revenue for one teacher's courses. */
 export async function teacherRevenue(teacherId: string): Promise<number> {
   const result = await prisma.payment.aggregate({
-    where: { status: "PAID", course: { mentorId: teacherId } },
+    where: {
+      status: "PAID",
+      course: { mentorId: teacherId },
+      deletedAt: null,
+    },
     _sum: { amount: true },
   });
   return result._sum.amount ?? 0;
@@ -162,7 +168,7 @@ export async function revenueByTeacher(): Promise<
 > {
   const groups = await prisma.payment.groupBy({
     by: ["courseId"],
-    where: { status: "PAID" },
+    where: { status: "PAID", deletedAt: null },
     _sum: { amount: true },
   });
   if (groups.length === 0) return [];

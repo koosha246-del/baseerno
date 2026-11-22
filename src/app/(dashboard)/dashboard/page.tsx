@@ -112,17 +112,20 @@ export default async function DashboardPage() {
   }
 
   if (role === "STUDENT") {
-    // 6 queries, all in parallel. `grades` is fetched to drive the
-    // "averageScore" stat but isn't read directly here — kept in the
-    // destructuring to keep the await order stable.
-    const [enrollments, _grades, certs, courses, statusCounts, avgScore] =
-      await Promise.all([
-        repository.listEnrollments(user.id, { take: 5 }),
-        repository.listGrades(user.id),
-        repository.listCertificates(user.id),
-        repository.listCourses({ publishedOnly: true, take: 200 }),        repository.countEnrollmentsByStatus(),
-        repository.averageScoreForUser(user.id),
-      ]);
+    // Student-scoped queries only: no platform-wide counts, no whole-catalog
+    // fetch, and no unused grade list (B-02 / B-16).
+    const [enrollments, certs, statusCounts, avgScore] = await Promise.all([
+      // Enough rows to drive the "recent" list and the 5-course chart.
+      repository.listEnrollments(user.id, { take: 20 }),
+      repository.listCertificates(user.id),
+      repository.countEnrollmentsByStatus(user.id),
+      repository.averageScoreForUser(user.id),
+    ]);
+
+    // Only the courses this student is enrolled in — never the catalog.
+    const courses = await repository.listCourses({
+      ids: Array.from(new Set(enrollments.map((e) => e.courseId))),
+    });
 
     const activeCount = statusCounts.ACTIVE ?? 0;
     const completedCount = statusCounts.COMPLETED ?? 0;
@@ -135,7 +138,7 @@ export default async function DashboardPage() {
     ];
 
     const courseById = new Map(courses.map((c) => [c.id, c]));
-    recentActivity = enrollments.map((e) => {
+    recentActivity = enrollments.slice(0, 5).map((e) => {
       const course = courseById.get(e.courseId);
       return {
         id: e.id,
@@ -193,12 +196,12 @@ export default async function DashboardPage() {
       getCachedCountEnrollments(),
       getCachedTotalRevenue(),
     ]);
-    // Recent activity: only fetch the last 5 enrollments with their
-    // course titles (small bounded fetch).
-    const [enrollments, courses] = await Promise.all([
-      repository.listEnrollments(undefined, { take: 5 }),
-      repository.listCourses({ publishedOnly: true, take: 200 }),
-    ]);
+    // Recent activity: last 5 enrollments, then just those course rows
+    // (B-16 — was fetching 200 courses to title five rows).
+    const enrollments = await repository.listEnrollments(undefined, { take: 5 });
+    const courses = await repository.listCourses({
+      ids: Array.from(new Set(enrollments.map((e) => e.courseId))),
+    });
     const courseById = new Map(courses.map((c) => [c.id, c]));
 
     stats = [

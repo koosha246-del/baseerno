@@ -83,7 +83,8 @@ async function registerHandler(request: Request) {
       `${parsed.data.parentName} (والد ${parsed.data.studentName}) — گروه سنی ${ageLabel} — تلفن: ${parsed.data.phone}${parsed.data.note ? ` — یادداشت: ${parsed.data.note}` : ""}`,
       "/dashboard/notifications",
     );
-    console.log("[register] New registration:", parsed.data);
+    // No PII in logs: the admin notification above is the record of the lead.
+    console.log("[register] New registration received:", { ageGroup: parsed.data.ageGroup });
 
     return NextResponse.json({
       ok: true,

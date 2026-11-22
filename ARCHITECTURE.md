@@ -1,4 +1,4 @@
-# معماری — بصیر نو (Baseer No)
+# معماری — آموزشگاه زبان بصیر (Basir Language Academy)
 
 مستند فنی برای توسعه‌دهندگان. اگر برای اولین بار کدبیس را بررسی می‌کنید، ابتدا [`README.md`](../README.md) را بخوانید — این مستند جزئیات معماری عمیق را پوشش می‌دهد.
 
@@ -278,14 +278,14 @@ export const prismaRaw;    // خام، فقط برای ادمین/مایگریش
 
 | روش | فایل پیکربندی |
 |---|---|
-| Vercel | `vercel.json` + `.github/workflows/deploy.yml` |
-| Railway | `railway.json` + `Procfile` |
-| Docker | `Dockerfile` + `docker-compose.yml` |
+| Railway (رسمی) | `railway.json` (web) + `railway.worker.json` (worker) |
+| Docker | `Dockerfile` + `Dockerfile.worker` + `docker-compose.yml` |
 | VPS | PM2 + `npm start` |
 
 **ساختار Docker:**
-- Multi-stage build (base → deps → builder → runner)
+- Multi-stage build (deps → builder → runner)
 - Standalone output (`.next/standalone`)
+- Migration: `preDeployCommand` با `prisma migrate deploy` (CLI در ایمیج runner نصب می‌شود)
 - Worker: `Dockerfile.worker` (برای ایمیل)
 
 ---
@@ -364,4 +364,4 @@ src/
 
 ---
 
-برای مطالعه بیشتر: [`README.md`](../README.md) · [`PLAN.md`](../PLAN.md) · [`DEPLOY.md`](../DEPLOY.md)
+برای مطالعه بیشتر: [`README.md`](./README.md) · [`DEPLOY.md`](./DEPLOY.md) · [`PRODUCTION_CHECKLIST.md`](./PRODUCTION_CHECKLIST.md)

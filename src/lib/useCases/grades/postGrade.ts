@@ -10,6 +10,7 @@ import { z } from "zod";
 import { NextResponse } from "next/server";
 import { repository } from "@/lib/db/repository";
 import { publish } from "@/lib/events";
+import { featureEnabled } from "@/lib/phases";
 
 export const postGradeSchema = z.object({
   userId: z.string().min(1),
@@ -22,6 +23,12 @@ export type PostGradeInput = z.infer<typeof postGradeSchema>;
 
 export interface PostGradeContext {
   teacherId: string;
+  /**
+   * Who is recording. Defaults to TEACHER so existing callers/tests keep
+   * working. ADMIN is allowed only while the adminPanel policy is enabled
+   * (B-13) — the route used to reject admins outright regardless of policy.
+   */
+  actorRole?: "TEACHER" | "ADMIN";
 }
 
 export interface PostGradeError {
@@ -46,7 +53,18 @@ export async function postGrade(
   input: PostGradeInput & PostGradeContext,
 ): Promise<PostGradeResponse> {
   const course = await repository.findCourseById(input.courseId);
-  if (!course || course.mentorId !== input.teacherId) {
+  if (input.actorRole === "ADMIN") {
+    if (!featureEnabled("adminPanel")) {
+      return {
+        ok: false,
+        error: "سیاست سامانه اجازه ثبت نمره توسط مدیر را نمی‌دهد.",
+        status: 403,
+      };
+    }
+    if (!course) {
+      return { ok: false, error: "دوره یافت نشد.", status: 404 };
+    }
+  } else if (!course || course.mentorId !== input.teacherId) {
     return { ok: false, error: "شما مدرس این دوره نیستید.", status: 403 };
   }
 

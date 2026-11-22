@@ -155,6 +155,30 @@ export async function listUsers(opts?: {
   return users.map(toSafe);
 }
 
+/**
+ * Authorization primitive: is `studentId` on this teacher's roster?
+ *
+ * "Roster" = directly assigned (User.teacherId) OR enrolled in one of the
+ * teacher's courses. One query for the enrollment half (instead of loading
+ * every course + every enrollment, the old N+1 in report-card access).
+ */
+export async function isStudentOnTeacherRoster(
+  teacherId: string,
+  studentId: string,
+): Promise<boolean> {
+  const enrolled = await prisma.enrollment.findFirst({
+    where: { userId: studentId, course: { mentorId: teacherId } },
+    select: { id: true },
+  });
+  if (enrolled) return true;
+
+  const assigned = await prisma.user.findFirst({
+    where: { id: studentId, teacherId },
+    select: { id: true },
+  });
+  return Boolean(assigned);
+}
+
 export async function countUsers(
   opts?: { role?: Role },
   db: typeof prisma = prisma,
@@ -206,7 +230,13 @@ export async function updateTwoFactor(
 }
 
 export async function countByRole(db: typeof prisma = prisma): Promise<Record<Role, number>> {
-  const groups = await db.user.groupBy({ by: ["role"], _count: true });
+  // groupBy is not soft-delete aware; deleted accounts must not inflate the
+  // admin dashboard's user counts.
+  const groups = await db.user.groupBy({
+    by: ["role"],
+    where: { deletedAt: null },
+    _count: true,
+  });
   const counts: Record<string, number> = { STUDENT: 0, TEACHER: 0, ADMIN: 0 };
   for (const g of groups) counts[g.role] = g._count;
   return counts as Record<Role, number>;

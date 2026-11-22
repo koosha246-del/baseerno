@@ -40,6 +40,7 @@ vi.mock("@/lib/auth/demo-users", () => ({
 }));
 
 import { loginUser, loginSchema, buildUseCaseResponse } from "../auth/login";
+import { MAX_LOGIN_FAILURES, resetLoginGuard } from "@/lib/auth/login-guard";
 
 const dbUser = {
   id: "u-1",
@@ -54,6 +55,7 @@ const dbUser = {
 describe("loginUser use case", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetLoginGuard();
     envMock.demoMode = false;
     findUserByEmail.mockResolvedValue(dbUser);
     verifyPassword.mockResolvedValue(true);
@@ -114,6 +116,51 @@ describe("loginUser use case", () => {
     }
     expect(incr).toHaveBeenCalledWith("auth:failed");
     expect(setSession).not.toHaveBeenCalled();
+  });
+
+  it("locks the account after repeated failures and records them (B-09)", async () => {
+    verifyPassword.mockResolvedValue(false);
+
+    for (let i = 0; i < MAX_LOGIN_FAILURES; i += 1) {
+      const result = await loginUser(validInput);
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.status).toBe(401);
+    }
+
+    const blocked = await loginUser(validInput);
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok && !("requiresTwoFactor" in blocked)) {
+      expect(blocked.status).toBe(429);
+      expect(blocked.retryAfter).toBeGreaterThan(0);
+    }
+    expect(setSession).not.toHaveBeenCalled();
+    expect(publish).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "user:login-failed", reason: "password" }),
+    );
+
+    // A correct password is still rejected while the lock is active.
+    verifyPassword.mockResolvedValue(true);
+    const stillBlocked = await loginUser(validInput);
+    expect(stillBlocked.ok).toBe(false);
+    expect(setSession).not.toHaveBeenCalled();
+  });
+
+  it("clears the failure budget after a successful login", async () => {
+    verifyPassword.mockResolvedValue(false);
+    await loginUser(validInput);
+    await loginUser(validInput);
+
+    verifyPassword.mockResolvedValue(true);
+    expect((await loginUser(validInput)).ok).toBe(true);
+
+    verifyPassword.mockResolvedValue(false);
+    for (let i = 0; i < MAX_LOGIN_FAILURES; i += 1) {
+      const result = await loginUser(validInput);
+      if (!result.ok) expect(result.status).toBe(401);
+    }
+    const next = await loginUser(validInput);
+    expect(next.ok).toBe(false);
+    if (!next.ok) expect(next.status).toBe(429);
   });
 
   it("verifies password, sets session and publishes on success", async () => {

@@ -44,7 +44,7 @@ async function getSentry(): Promise<SentryLike | null> {
     );
     if (mod && typeof (mod as SentryLike).captureException === "function") {
       const sentry = mod as unknown as SentryLike;
-      sentry.setTag("app", "bayan-bartar");
+      sentry.setTag("app", "basir");
       cached = sentry;
     }
   } catch {

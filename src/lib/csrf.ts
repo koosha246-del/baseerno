@@ -27,11 +27,6 @@ function allowedOrigins(): Set<string> {
   const base = new URL(siteConfig.url);
   ALLOWED_HOSTS.add(base.host);
 
-  // Allow Vercel preview deployments of this project.
-  if (base.hostname.endsWith("vercel.app")) {
-    ALLOWED_HOSTS.add(base.hostname);
-  }
-
   return ALLOWED_HOSTS;
 }
 

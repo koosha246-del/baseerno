@@ -11,6 +11,9 @@ import { env } from "@/lib/env";
 import { DemoUnavailableCard } from "@/components/shared/DemoUnavailableCard";
 import { GradeForm } from "./GradeForm";
 import { CertificateButton } from "./CertificateButton";
+import { ReportCardShare } from "./ReportCardShare";
+import { ReportCardShareButton } from "./ReportCardShareButton";
+import { GradeRowActions } from "./GradeRowActions";
 
 export default async function GradesPage() {
   const user = await getCurrentUser();
@@ -68,13 +71,16 @@ async function StudentGrades({ userId }: { userId: string }) {
           <h1 className="text-2xl font-extrabold text-ink-900">کارنامه من</h1>
           <p className="mt-1 text-sm text-fg-secondary">نمرات ثبت‌شده در دوره‌ها</p>
         </div>
-        <Link
-          href="/dashboard/homework"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-ink-900/10 bg-white px-3.5 py-2 text-sm font-bold text-ink-900 shadow-soft transition-colors hover:border-blue-500/40 hover:text-blue-700"
-        >
-          تکالیف
-          <ArrowLeft className="size-4" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <ReportCardShareButton />
+          <Link
+            href="/dashboard/homework"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-ink-900/10 bg-white px-3.5 py-2 text-sm font-bold text-ink-900 shadow-soft transition-colors hover:border-blue-500/40 hover:text-blue-700"
+          >
+            تکالیف
+            <ArrowLeft className="size-4" />
+          </Link>
+        </div>
       </div>
 
       <GradeAverage grades={grades} />
@@ -204,11 +210,18 @@ async function TeacherGrades({ userId }: { userId: string }) {
                           : "فعال"}
                     </td>
                     <td className="px-4 py-3">
-                      <CertificateButton
-                        userId={e.userId}
-                        courseId={e.courseId}
-                        enrollmentId={e.id}
-                      />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <ReportCardShareButton
+                          studentId={e.userId}
+                          studentName={student?.name}
+                          compact
+                        />
+                        <CertificateButton
+                          userId={e.userId}
+                          courseId={e.courseId}
+                          enrollmentId={e.id}
+                        />
+                      </div>
                     </td>
                   </tr>
                 );
@@ -232,6 +245,7 @@ async function TeacherGrades({ userId }: { userId: string }) {
                 <th className="px-4 py-3 text-right">نمره</th>
                 <th className="px-4 py-3 text-right">بازخورد</th>
                 <th className="px-4 py-3 text-right">تاریخ</th>
+                <th className="px-4 py-3 text-right">اقدامات</th>
               </tr>
             </thead>
             <tbody>
@@ -252,6 +266,11 @@ async function TeacherGrades({ userId }: { userId: string }) {
                     </td>
                     <td className="px-4 py-3 max-w-[200px] truncate">{g.feedback ?? "—"}</td>
                     <td className="px-4 py-3 text-xs">{new Date(g.gradedAt).toLocaleDateString("fa-IR")}</td>
+                    <td className="px-4 py-3">
+                      <GradeRowActions
+                        grade={{ id: g.id, score: g.score, feedback: g.feedback }}
+                      />
+                    </td>
                   </tr>
                 );
               })}

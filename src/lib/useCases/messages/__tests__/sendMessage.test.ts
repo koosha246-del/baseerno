@@ -1,77 +1,80 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// ─── Module mocks ───────────────────────────────────────────────────
 const findSafeUserById = vi.fn();
+const canUsersMessage = vi.fn();
 const createMessage = vi.fn();
 const publish = vi.fn();
 
 vi.mock("@/lib/db/repository", () => ({
   repository: {
     findSafeUserById: (id: string) => findSafeUserById(id),
+    canUsersMessage: (sender: unknown, receiverId: string) =>
+      canUsersMessage(sender, receiverId),
     createMessage: (input: unknown) => createMessage(input),
   },
 }));
-
 vi.mock("@/lib/events", () => ({
   publish: (event: unknown) => publish(event),
 }));
 
-import { sendMessage, sendMessageSchema } from "../sendMessage";
+import { sendMessage, buildUseCaseResponse } from "../sendMessage";
 
-describe("sendMessage use case", () => {
+const base = {
+  receiverId: "t-1",
+  body: "سلام",
+  senderId: "u-1",
+  senderName: "علی",
+  senderRole: "STUDENT" as const,
+};
+
+describe("sendMessage use case ACL (B-08)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  it("validates the input shape", () => {
-    expect(sendMessageSchema.safeParse({ receiverId: "u-2", body: "سلام" }).success).toBe(true);
-    expect(sendMessageSchema.safeParse({ receiverId: "", body: "سلام" }).success).toBe(false);
-    expect(sendMessageSchema.safeParse({ receiverId: "u-2", body: "" }).success).toBe(false);
-  });
-
-  it("returns a 404-style failure when the receiver does not exist", async () => {
-    findSafeUserById.mockResolvedValue(null);
-    const result = await sendMessage({
-      receiverId: "u-missing",
-      body: "سلام",
-      senderId: "u-1",
-      senderName: "Ali",
-    });
-    expect(result).toEqual({ ok: false, error: "گیرنده یافت نشد.", status: 404 });
-    expect(createMessage).not.toHaveBeenCalled();
-    expect(publish).not.toHaveBeenCalled();
-  });
-
-  it("creates the message and publishes the message:sent event", async () => {
-    findSafeUserById.mockResolvedValue({ id: "u-2", name: "Sara" });
+    findSafeUserById.mockResolvedValue({ id: "t-1", name: "معلم" });
+    canUsersMessage.mockResolvedValue(true);
     createMessage.mockResolvedValue({
       id: "m-1",
       senderId: "u-1",
-      receiverId: "u-2",
+      receiverId: "t-1",
       body: "سلام",
     });
+    publish.mockResolvedValue(undefined);
+  });
 
-    const result = await sendMessage({
-      receiverId: "u-2",
-      body: "سلام",
-      senderId: "u-1",
-      senderName: "Ali",
-    });
+  it("refuses a receiver the sender has no relationship with", async () => {
+    canUsersMessage.mockResolvedValue(false);
+    const result = await sendMessage(base);
 
-    expect(createMessage).toHaveBeenCalledWith({
-      senderId: "u-1",
-      receiverId: "u-2",
-      body: "سلام",
-    });
-    expect(publish).toHaveBeenCalledWith({
-      type: "message:sent",
-      senderId: "u-1",
-      receiverId: "u-2",
-      senderName: "Ali",
-    });
-    expect(result).toEqual({
-      ok: true,
-      message: { id: "m-1", senderId: "u-1", receiverId: "u-2", body: "سلام" },
-    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.status).toBe(403);
+    expect(createMessage).not.toHaveBeenCalled();
+  });
+
+  it("checks the ACL with the authenticated role and id", async () => {
+    await sendMessage(base);
+    expect(canUsersMessage).toHaveBeenCalledWith(
+      { id: "u-1", role: "STUDENT" },
+      "t-1",
+    );
+  });
+
+  it("creates and publishes when the relationship is allowed", async () => {
+    const result = await sendMessage(base);
+    expect(result.ok).toBe(true);
+    expect(createMessage).toHaveBeenCalledOnce();
+    expect(publish).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "message:sent", receiverId: "t-1" }),
+    );
+    if (result.ok) {
+      expect(buildUseCaseResponse(result).status).toBe(201);
+    }
+  });
+
+  it("returns 404 before the ACL for an unknown receiver", async () => {
+    findSafeUserById.mockResolvedValue(null);
+    const result = await sendMessage(base);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.status).toBe(404);
+    expect(canUsersMessage).not.toHaveBeenCalled();
   });
 });

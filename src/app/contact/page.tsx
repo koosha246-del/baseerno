@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ComponentType } from "react";
 import { Container } from "@/components/shared/Container";
 import { siteConfig } from "@/config/site";
 import { buildBreadcrumbLd, ldJson } from "@/lib/seo";
@@ -15,9 +16,13 @@ import {
   MessageSquare,
 } from "lucide-react";
 
+// توضیحات متا به آدرس وابسته نیست — آدرس هنوز تأیید نشده و خالی است؛
+// اگر در توضیحات درج می‌شد، در نتایج گوگل خط تیره اضافه می‌ماند.
+const contactMetaDescription = `راه‌های ارتباط با ${siteConfig.name}؛ تلفن، ایمیل، اینستاگرام و فرم پیام مستقیم.`;
+
 export const metadata: Metadata = {
   title: "تماس با ما",
-  description: `راه‌های ارتباط با آکادمی ${siteConfig.name} — ${siteConfig.contact.address}.`,
+  description: contactMetaDescription,
   alternates: {
     canonical: "/contact",
   },
@@ -27,16 +32,24 @@ export const metadata: Metadata = {
     url: `${siteConfig.url}/contact`,
     siteName: siteConfig.name,
     title: `تماس با ${siteConfig.name} | پشتیبانی و مشاوره`,
-    description: `راه‌های ارتباط با آکادمی ${siteConfig.name} — ${siteConfig.contact.address}.`,
+    description: contactMetaDescription,
   },
   twitter: {
     card: "summary_large_image",
     title: `تماس با ${siteConfig.name} | پشتیبانی و مشاوره`,
-    description: `راه‌های ارتباط با آکادمی ${siteConfig.name} — ${siteConfig.contact.address}.`,
+    description: contactMetaDescription,
   },
 };
 
-const supportChannels = [
+// کانال‌های پشتیبانی — فقط راه‌های واقعی برای همه؛ «چت آنلاین داشبورد»
+// برای والدینِ بدون حساب کاربری بی‌معنا بود و با اینستاگرام جایگزین شد.
+const supportChannels: {
+  icon: ComponentType<{ className?: string }>;
+  title: string;
+  detail: string;
+  color: string;
+  href?: string;
+}[] = [
   {
     icon: Headphones,
     title: "پشتیبانی تلفنی",
@@ -44,10 +57,11 @@ const supportChannels = [
     color: "bg-kid-sky-50 text-kid-sky-600",
   },
   {
-    icon: MessageSquare,
-    title: "چت آنلاین",
-    detail: "پیام‌های داخل داشبورد",
+    icon: Instagram,
+    title: "اینستاگرام",
+    detail: "پیام در دایرکت — پاسخ در سریع‌ترین زمان",
     color: "bg-kid-mint-50 text-kid-mint-600",
+    href: siteConfig.social.instagram,
   },
   {
     icon: Mail,
@@ -97,11 +111,8 @@ export default function ContactPage() {
         <section className="mb-10 grid gap-4 sm:grid-cols-3">
           {supportChannels.map((c) => {
             const Icon = c.icon;
-            return (
-              <div
-                key={c.title}
-                className="flex items-center gap-4 rounded-2xl border border-app-border-subtle bg-surface p-5"
-              >
+            const body = (
+              <>
                 <span className={`flex size-12 shrink-0 items-center justify-center rounded-xl ${c.color}`}>
                   <Icon className="size-6" />
                 </span>
@@ -109,6 +120,25 @@ export default function ContactPage() {
                   <h3 className="font-bold text-fg-primary">{c.title}</h3>
                   <p className="mt-0.5 text-sm text-fg-secondary">{c.detail}</p>
                 </div>
+              </>
+            );
+            // کانال‌های دارای مقصد واقعی (اینستاگرام) به‌صورت لینک رندر می‌شوند
+            return c.href ? (
+              <a
+                key={c.title}
+                href={c.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-4 rounded-2xl border border-app-border-subtle bg-surface p-5 transition-colors hover:border-app-border-strong"
+              >
+                {body}
+              </a>
+            ) : (
+              <div
+                key={c.title}
+                className="flex items-center gap-4 rounded-2xl border border-app-border-subtle bg-surface p-5"
+              >
+                {body}
               </div>
             );
           })}

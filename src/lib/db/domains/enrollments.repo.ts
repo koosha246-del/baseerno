@@ -17,9 +17,23 @@ export async function listEnrollments(
   });
 }
 
-export async function countEnrollmentsByStatus(): Promise<Record<string, number>> {
+/**
+ * Enrollment counts per status.
+ *
+ * `groupBy` bypasses the soft-delete extension, so `deletedAt` and the
+ * optional user scope must be filtered explicitly. The userId parameter is
+ * what keeps a student's dashboard from showing platform-wide numbers
+ * (B-02); omit it only for genuinely global/admin stats.
+ */
+export async function countEnrollmentsByStatus(
+  userId?: string,
+): Promise<Record<string, number>> {
   const groups = await prisma.enrollment.groupBy({
     by: ["status"],
+    where: {
+      deletedAt: null,
+      ...(userId ? { userId } : {}),
+    },
     _count: { _all: true },
   });
   const out: Record<string, number> = { ACTIVE: 0, COMPLETED: 0, DROPPED: 0 };
@@ -51,7 +65,7 @@ export async function countUniqueStudentsForCourses(courseIds: string[]): Promis
   // SQL COUNT(DISTINCT) — avoids materializing every enrollment row.
   const groups = await prisma.enrollment.groupBy({
     by: ["userId"],
-    where: { courseId: { in: courseIds } },
+    where: { courseId: { in: courseIds }, deletedAt: null },
   });
   return groups.length;
 }
@@ -66,7 +80,7 @@ export async function countEnrollmentsPerCourse(
   if (courseIds.length === 0) return new Map();
   const groups = await prisma.enrollment.groupBy({
     by: ["courseId"],
-    where: { courseId: { in: courseIds } },
+    where: { courseId: { in: courseIds }, deletedAt: null },
     _count: { _all: true },
   });
   const out = new Map<string, number>();
@@ -158,11 +172,39 @@ export async function createGrade(input: {
 }
 
 export async function averageScoreForUser(userId: string): Promise<number> {
+  // `aggregate` is NOT covered by the soft-delete extension — a deleted
+  // grade would otherwise still drag the average (B-10).
   const r = await prisma.grade.aggregate({
-    where: { userId },
+    where: { userId, deletedAt: null },
     _avg: { score: true },
   });
   return Math.round((r._avg.score ?? 0) * 10) / 10;
+}
+
+/** Single grade row (soft-deleted rows are excluded by the extension). */
+export async function findGradeById(id: string) {
+  return prisma.grade.findFirst({ where: { id } });
+}
+
+/** Patch a grade's score/feedback. Authorization lives in the use case. */
+export async function updateGrade(
+  id: string,
+  patch: { score?: number; feedback?: string | null },
+) {
+  return prisma.grade.update({ where: { id }, data: patch });
+}
+
+/** Soft-delete a grade, scoped to the owning teacher (admin omits it). */
+export async function softDeleteGrade(id: string, teacherId?: string) {
+  const res = await prisma.grade.updateMany({
+    where: {
+      id,
+      ...(teacherId ? { teacherId } : {}),
+      deletedAt: null,
+    },
+    data: { deletedAt: new Date() },
+  });
+  return res.count > 0;
 }
 
 /* ─── Top Courses ──────────────────────────────────────────────── */

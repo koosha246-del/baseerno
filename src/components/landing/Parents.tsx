@@ -1,4 +1,4 @@
-import { REGISTER_HREF, site } from "@/lib/landing-data";
+import { parentsProgressLine, REGISTER_HREF, site } from "@/lib/landing-data";
 import { Button } from "./Button";
 import { Reveal } from "./Reveal";
 import { SectionHeading } from "./SectionHeading";
@@ -107,6 +107,12 @@ export function Parents() {
                       <p className="mt-1.5 text-pretty text-[15px] leading-7 text-ink-600">
                         {p.text}
                       </p>
+                      {/* پاسخ سؤال اصلی والدین — از منبع واحد داده (مطابق /faq) */}
+                      {p.title === "پیشرفت مرحله‌به‌مرحله" && (
+                        <p className="mt-2.5 rounded-xl bg-blue-50/70 px-3.5 py-2.5 text-[13.5px] leading-6 font-semibold text-blue-800">
+                          {parentsProgressLine}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </Reveal>

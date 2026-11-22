@@ -106,6 +106,17 @@ describe("POST /api/grades", () => {
     expect(res.status).toBe(403);
   });
 
+  it("allows an admin to record a grade on any course (B-13)", async () => {
+    getCurrentUser.mockResolvedValue({ id: "admin-1", role: "ADMIN" });
+    findCourseById.mockResolvedValue({ id: "c-1", title: "دوره", mentorId: "other-teacher" });
+
+    const res = await POST(makeReq(valid));
+    expect(res.status).toBe(201);
+    expect(createGrade).toHaveBeenCalledWith(
+      expect.objectContaining({ teacherId: "admin-1", score: 18 }),
+    );
+  });
+
   it("returns 201 and creates the grade on success", async () => {
     const res = await POST(makeReq(valid));
     expect(res.status).toBe(201);

@@ -158,6 +158,14 @@ export const faqPageCategories: { title: string; items: FaqEntry[] }[] = [
   },
 ];
 
+/**
+ * خط «گزارش پیشرفت» بخش والدین — پاسخ /faq را همان‌جا که هست تکرار می‌کند
+ * (هم‌راستا با support-2 در faqPageCategories) تا لندینگ و صفحه سؤالات
+ * هرگز واگرا نشوند. منبع واحد: این ثابت.
+ */
+export const parentsProgressLine =
+  "ارتقا به مرحله بعد بر اساس آمادگی زبان‌آموز انجام می‌شود، نه صرفاً گذر زمان — و در هر جلسه معلوم است فرزند شما کجای مسیر است.";
+
 export type Book = {
   id: string;
   /** نام دقیق روی جلد */

@@ -105,8 +105,8 @@ const envSchema = z.object({
 
   /**
    * Secret for /api/cron/* — sent as `Authorization: Bearer <CRON_SECRET>`
-   * (Vercel managed cron) or `x-cron-secret: <CRON_SECRET>` (external
-   * schedulers). When unset the cron endpoints fail closed (401).
+   * (external schedulers) or `x-cron-secret: <CRON_SECRET>`. When unset
+   * the cron endpoints fail closed (401).
    */
   CRON_SECRET: z.string().min(1).optional(),
 

@@ -97,6 +97,13 @@ export const sidebarItems: SidebarItem[] = [
     roles: ["STUDENT", "TEACHER"],
   },
   {
+    id: "student-reports",
+    label: "گزارش کار",
+    icon: FileText,
+    href: "/dashboard/student-reports",
+    roles: ["STUDENT", "TEACHER"],
+  },
+  {
     id: "schedule",
     label: "برنامه هفتگی",
     icon: CalendarDays,

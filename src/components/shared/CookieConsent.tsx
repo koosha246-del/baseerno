@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import { Cookie } from "lucide-react";
 import Link from "next/link";
 
-const STORAGE_KEY = "bayan-cookie-consent";
+export const CONSENT_STORAGE_KEY = "basir-cookie-consent";
+export const CONSENT_EVENT = "basir:cookie-consent";
+
+const ANALYTICS_ENABLED = Boolean(process.env.NEXT_PUBLIC_GA_ID);
 
 type Consent = "accepted" | "rejected" | null;
 
@@ -14,20 +17,17 @@ export function CookieConsent() {
 
   useEffect(() => {
     setMounted(true);
-    const stored = localStorage.getItem(STORAGE_KEY) as Consent | null;
+    const stored = localStorage.getItem(CONSENT_STORAGE_KEY) as Consent | null;
     setConsent(stored);
   }, []);
 
-  if (!mounted || consent) return null;
+  // Only analytics needs consent; essential auth cookies don't.
+  if (!ANALYTICS_ENABLED || !mounted || consent) return null;
 
-  const accept = () => {
-    localStorage.setItem(STORAGE_KEY, "accepted");
-    setConsent("accepted");
-  };
-
-  const reject = () => {
-    localStorage.setItem(STORAGE_KEY, "rejected");
-    setConsent("rejected");
+  const decide = (value: Exclude<Consent, null>) => {
+    localStorage.setItem(CONSENT_STORAGE_KEY, value);
+    setConsent(value);
+    window.dispatchEvent(new Event(CONSENT_EVENT));
   };
 
   return (
@@ -46,8 +46,8 @@ export function CookieConsent() {
               ما از کوکی استفاده می‌کنیم
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-fg-secondary">
-              برای بهبود تجربه شما و تحلیل ترافیک، از کوکی استفاده می‌کنیم. با کلیک
-              روی «پذیرش» موافقت خود را اعلام می‌کنید.{" "}
+              کوکی‌های ضروری برای ورود به حساب همیشه فعال‌اند. آمار بازدید
+              (Google Analytics) فقط در صورت انتخاب «پذیرش همه» فعال می‌شود.{" "}
               <Link
                 href="/privacy"
                 className="font-bold text-accent underline-offset-2 hover:underline"
@@ -60,14 +60,14 @@ export function CookieConsent() {
         <div className="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
-            onClick={reject}
+            onClick={() => decide("rejected")}
             className="rounded-lg border border-app-border bg-surface px-4 py-2 text-sm font-medium text-fg-secondary hover:bg-surface-muted"
           >
             فقط ضروری
           </button>
           <button
             type="button"
-            onClick={accept}
+            onClick={() => decide("accepted")}
             className="inline-flex items-center gap-2 rounded-lg bg-brand-gradient px-4 py-2 text-sm font-bold text-white shadow-glow hover:opacity-90"
           >
             پذیرش همه

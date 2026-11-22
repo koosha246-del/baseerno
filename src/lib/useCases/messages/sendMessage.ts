@@ -21,6 +21,8 @@ export type SendMessageInput = z.infer<typeof sendMessageSchema>;
 export interface SendMessageContext {
   senderId: string;
   senderName: string;
+  /** Role is used for the messaging ACL — never trust the receiver id alone. */
+  senderRole?: "STUDENT" | "TEACHER" | "ADMIN";
 }
 
 export interface SendMessageError {
@@ -47,6 +49,22 @@ export async function sendMessage(
   const receiver = await repository.findSafeUserById(input.receiverId);
   if (!receiver) {
     return { ok: false, error: "گیرنده یافت نشد.", status: 404 };
+  }
+
+  // ACL (B-08): messaging is limited to an existing teacher↔student
+  // relationship (or an admin). The old code let any session message any id.
+  if (input.senderRole) {
+    const allowed = await repository.canUsersMessage(
+      { id: input.senderId, role: input.senderRole },
+      input.receiverId,
+    );
+    if (!allowed) {
+      return {
+        ok: false,
+        error: "ارسال پیام فقط برای معلم/دانش‌آموزان مرتبط یا مدیر مجاز است.",
+        status: 403,
+      };
+    }
   }
 
   const message = await repository.createMessage({

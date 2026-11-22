@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { libraryBooks } from "@/lib/library";
 import { buildPageMetadata, buildBreadcrumbLd, ldJson } from "@/lib/seo";
 import { siteConfig } from "@/config/site";
-import { LibraryClient } from "./LibraryClient";
+import { LibraryCatalog } from "./LibraryCatalog";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "کتابخانه",
@@ -25,7 +25,7 @@ export default function LibraryPage() {
           ),
         }}
       />
-      <LibraryClient books={libraryBooks} />
+      <LibraryCatalog books={libraryBooks} />
     </>
   );
 }

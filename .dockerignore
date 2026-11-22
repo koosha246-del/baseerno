@@ -1,9 +1,12 @@
 node_modules
 .next
+.next-*
 .git
+.freebuff
+.superpowers
 .env
-.env.local
-.env.production
+.env.*
+!.env.example
 *.log
 .DS_Store
 .vscode
@@ -11,5 +14,10 @@ node_modules
 coverage
 playwright-report
 test-results
-prisma/migrations
-/docs
+e2e
+backups
+postman
+docs
+_ARCHIVE_OLD_FILES
+*.tsbuildinfo
+diag*.cjs

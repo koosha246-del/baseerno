@@ -1,6 +1,6 @@
-# ✅ چک‌لیست Production — بصیر نو
+# ✅ چک‌لیست Production — آموزشگاه زبان بصیر
 
-میزبان انتخابی: **Railway (Docker)** · برند رسمی: **بصیر نو**
+میزبان انتخابی: **Railway (Docker)** · برند رسمی: **آموزشگاه زبان بصیر** (Basir Language Academy)
 
 ---
 
@@ -28,7 +28,7 @@ node scripts/generate-secrets.mjs   # خروجی → ترمینال + .env.secre
 | `REDIS_URL` | 🟢 پیشنهادی | rate-limit و کش بین دو instance |
 | `SEARCH_HOST` / `SEARCH_API_KEY` | 🟢 اختیاری | اگر Meilisearch اضافه کردی |
 | `AI_API_KEY` / `AI_MODEL` | 🟢 اختیاری | تور هوش مصنوعی واقعی |
-| `EMAIL_FROM` | 🟢 اختیاری | پیش‌فرض: `بصیر نو <noreply@baseerno.ir>` |
+| `EMAIL_FROM` | 🟢 اختیاری | پیش‌فرض: `آموزشگاه زبان بصیر <noreply@baseerno.ir>` |
 
 > هرگز `DEMO_MODE=true` در production — گارد env جلوی آن را می‌گیرد ولی مطمئن شو.
 
@@ -39,11 +39,13 @@ node scripts/generate-secrets.mjs   # خروجی → ترمینال + .env.secre
 سرویس‌ها (به همین ترتیب):
 
 1. **Postgres** — پلاگین Railway؛ نسخه ۱۶+
-2. **App** — Deploy from GitHub repo → Dockerfile detected خودکار
-   - Healthcheck path: `/` (فایل railway.json موجود)
-   - بعد از اولین deploy یک‌بار: `npx prisma migrate deploy && npx prisma db seed` (از Railway shell)
-3. **Worker** — همان ریپو با `Dockerfile.worker`
-   - Start command: `npm run worker:email`
+2. **App** — Deploy from GitHub repo → Config file: `/railway.json` (Dockerfile خودکار)
+   - Healthcheck path: `/api/health` (دیتابیس را هم چک می‌کند)
+   - Migration خودکار است (`preDeployCommand: npx prisma migrate deploy`).
+   - ساخت ادمین اول از سیستم خودتان: `BOOTSTRAP_ADMIN_EMAIL=... railway run npm run db:bootstrap-admin`.
+   - هرگز `prisma db push` یا `db:seed` را در production اجرا نکنید.
+3. **Worker** — همان ریپو، Config file: `/railway.worker.json` (builder = `Dockerfile.worker`)
+   - Start command از CMD ایمیج می‌آید (`tsx worker/email-worker.ts`)؛ دستی ست نکنید.
    - همان `DATABASE_URL`, `JWT_SECRET`, `PAYMENT_SIGNATURE_SECRET`, `RESEND_API_KEY`
 4. **(اختیاری) Meilisearch** — Docker image `getmeili/meilisearch:v1.13` + `MEILI_MASTER_KEY`
 5. **Cron** — چون Railway cron مدیریت‌شده ندارد، از cron-job.org یا GitHub Actions schedule:
@@ -71,8 +73,8 @@ node scripts/generate-secrets.mjs   # خروجی → ترمینال + .env.secre
 ## ۴) محتوای واقعی
 
 - [ ] ورود با اکانت ADMIN → `/dashboard/content` → ساخت دوره‌های واقعی + درس‌ها با **لینک ویدیوی معتبر** (Aparat embed یا https مستقیم)
-- [ ] حذف/ویرایش دوره‌های seed پس از ورود محتوای اصلی (`prisma/seed.ts`)
-- [ ] کتابخانه: فعلاً دانلود = اسکن JPG موجود در `public/library/*.jpg` ✓ کار می‌کند؛ وقتی PDF نهایی آماه شد فایل را جایگزین کن و مسیر `file` را به `.pdf` تغییر بده (route از قبل PDF را با content-type درست سرو می‌کند)
+- [ ] اطمینان از نبود دادهٔ دمو پیش از انتشار (`npm run db:reset-demo -- --dry-run` و سپس ریست کنترل‌شده)
+- [ ] کتابخانه: صفحه فعلاً فقط **کاتالوگ معرفی** است و فروش/دانلود آنلاین ندارد؛ عنوان، نویسنده، سطح و قیمت‌های نمایش‌داده‌شده را با آموزشگاه تطبیق بده. برای فعال‌سازی فروش دیجیتال، فایل PDF با مجوز انتشار + درگاه پرداخت لازم است
 - [ ] متن صفحه terms/privacy را بازخوانی کن
 
 ---
@@ -110,7 +112,7 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/email
 
 - [ ] لاگین/ثبت‌نام واقعی + تغییر رمز
 - [ ] خرید آزمایشی زرین‌پال (بند ۶)
-- [ ] دانلود یک کتاب کتابخانه با توکن
+- [ ] مشاهدهٔ `/library` و کار کردن لینک «تماس با آموزشگاه»
 - [ ] چت AI (mock یا واقعی)
 - [ ] موبایل: منو، شروع دوره، پخش ویدیو
 
@@ -118,6 +120,6 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://<domain>/api/cron/email
 
 ## ۸) نگهداری هفتگی
 
-- [ ] `scripts/backup-db.sh` را با Railway cron یا GitHub Action روزانه اجرا کن و خروجی را در S3/Drive بریز
+- [ ] بکاپ: PITR/بکاپ خودکار سرویس Postgres را فعال کن **و** `scripts/backup-db.sh` را روزانه بیرون از Railway (یا با `BACKUP_DIR` روی مقصد پایدار) اجرا کن؛ دیسک کانتینر Railway پایدار نیست
 - [ ] ماهانه یکبار `drill-backup-restore.sh` (تست بازگردانی واقعی)
 - [ ] قبل از کمپین‌ها: `npx k6 run scripts/load/k6-script.js`

@@ -4,8 +4,8 @@
  * Usage:
  *   npx tsx worker/email-worker.ts
  *
- * Deploy as a separate process (e.g. a second container or a Vercel
- * Cron Job calling `/api/cron/email`).
+ * Deploy as a separate container (Railway worker service), or call
+ * `/api/cron/email` from an external scheduler.
  */
 
 import { processEmailQueue, cleanEmailQueue } from "../src/lib/email-queue";

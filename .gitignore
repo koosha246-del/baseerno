@@ -46,6 +46,10 @@ mimo.exe
 *.rar
 ZCodeProject/
 
+# local archive of old versions / scratch files (see _ARCHIVE_OLD_FILES/README.md)
+# Never commit: it holds copies of .env files, worktrees and DB snapshots.
+/_ARCHIVE_OLD_FILES/
+
 # local milestone media (not website assets)
 /mile-a/
 

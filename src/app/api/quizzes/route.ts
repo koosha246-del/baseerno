@@ -11,6 +11,8 @@ const questionSchema = z.object({
   type: z.enum(["multiple_choice", "true_false", "short_answer"]).default("multiple_choice"),
   options: z.array(z.string().max(500)).max(6).default([]),
   correctIndex: z.number().int().min(0).max(5).default(0),
+  /** Reference answer for short_answer — shown to the reviewing teacher. */
+  correctText: z.string().max(1000).optional(),
   points: z.number().int().min(1).max(100).default(1),
 });
 

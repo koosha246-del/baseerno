@@ -12,8 +12,10 @@ async function postGradeHandler(req: Request) {
   }
 
   const user = await getCurrentUser();
-  if (!user || user.role !== "TEACHER") {
-    return NextResponse.json({ error: "فقط معلم می‌تواند نمره ثبت کند." }, { status: 403 });
+  // B-13: admins may record grades only through the system's own policy gate
+  // (featureEnabled("adminPanel") — enforced again in the use case).
+  if (!user || (user.role !== "TEACHER" && user.role !== "ADMIN")) {
+    return NextResponse.json({ error: "فقط معلم یا مدیر مجاز است." }, { status: 403 });
   }
 
   // Parse body
@@ -32,7 +34,11 @@ async function postGradeHandler(req: Request) {
   }
 
   // Execute business logic
-  const result = await postGrade({ ...parsed.data, teacherId: user.id });
+  const result = await postGrade({
+    ...parsed.data,
+    teacherId: user.id,
+    actorRole: user.role === "ADMIN" ? "ADMIN" : "TEACHER",
+  });
   return buildUseCaseResponse(result);
 }
 

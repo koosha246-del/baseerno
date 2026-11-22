@@ -154,6 +154,8 @@ describe("POST /api/messages", () => {
       body: "سلام",
       senderId: "u-1",
       senderName: "Ali",
+      // Role rides along for the messaging ACL (B-08).
+      senderRole: "STUDENT",
     });
     const body = await res.json();
     expect(body.message.id).toBe("m-1");

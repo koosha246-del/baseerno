@@ -19,7 +19,7 @@ import {
 
 export const metadata: Metadata = {
   title: "درباره ما",
-  description: `آشنایی با آکادمی ${siteConfig.name} — تیم، تاریخچه و ماموریت ما برای آموزش زبان انگلیسی.`,
+  description: `آشنایی با ${siteConfig.name} — تیم، تاریخچه و ماموریت ما برای آموزش زبان انگلیسی.`,
   alternates: {
     canonical: "/about",
   },
@@ -29,12 +29,12 @@ export const metadata: Metadata = {
     url: `${siteConfig.url}/about`,
     siteName: siteConfig.name,
     title: `درباره ${siteConfig.name} | آکادمی زبان انگلیسی`,
-    description: `آشنایی با آکادمی ${siteConfig.name} — تیم، تاریخچه و ماموریت ما برای آموزش زبان انگلیسی.`,
+    description: `آشنایی با ${siteConfig.name} — تیم، تاریخچه و ماموریت ما برای آموزش زبان انگلیسی.`,
   },
   twitter: {
     card: "summary_large_image",
     title: `درباره ${siteConfig.name} | آکادمی زبان انگلیسی`,
-    description: `آشنایی با آکادمی ${siteConfig.name} — تیم، تاریخچه و ماموریت ما برای آموزش زبان انگلیسی.`,
+    description: `آشنایی با ${siteConfig.name} — تیم، تاریخچه و ماموریت ما برای آموزش زبان انگلیسی.`,
   },
 };
 

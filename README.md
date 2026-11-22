@@ -1,6 +1,6 @@
-# بصیر نو — Baseer No (بیان برتر)
+# آموزشگاه زبان بصیر — Basir Language Academy
 
-> آکادمی مهارت‌های بیان و ارتباط مؤثر
+> آموزش زبان انگلیسی برای کودکان و نوجوانان
 
 A production-grade, RTL-first Persian educational platform built with Next.js 15, TypeScript, Prisma, and Framer Motion.
 
@@ -87,12 +87,15 @@ Generate a strong `JWT_SECRET`:
 openssl rand -base64 48
 ```
 
-### 3. Initialize the database
+### 3. Initialize the database (development)
 
 ```bash
-npx prisma migrate dev --name init
-npm run seed
+npx prisma migrate dev
+# Destructive: deletes all rows and inserts demo data. Dev/CI only.
+ALLOW_DESTRUCTIVE_SEED=yes npm run db:seed
 ```
+
+Never run this seed in production. See **Production database bootstrap** below.
 
 ### 4. Run the dev server
 
@@ -102,13 +105,27 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-### Demo accounts (after seed)
+### Demo accounts (development only)
 
-| Role | Email | Password |
-|------|-------|----------|
-| Student | student@baseerno.ir | 123456 |
-| Teacher | teacher@baseerno.ir | 123456 |
-| Admin | admin@baseerno.ir | 123456 |
+The seed creates throwaway accounts (`@baseerno.ir` / `@example.com`) with known passwords so local flows can be tested. They are defined in `prisma/seed.ts` and must never reach production. The seed refuses to run unless `ALLOW_DESTRUCTIVE_SEED=yes` is set, and refuses outright when `NODE_ENV=production`.
+
+### Production database bootstrap (no demo data)
+
+On a fresh database, after `prisma migrate deploy`:
+
+```bash
+BOOTSTRAP_ADMIN_EMAIL=info@your-domain.com npm run db:bootstrap-admin
+```
+
+This creates exactly one ADMIN account, prints a generated password once, and inserts no courses, students or payments. To inspect or clean a demo database:
+
+```bash
+npm run db:reset-demo -- --dry-run   # full JSON backup + row report; deletes nothing
+npm run db:reset-demo -- --tx-test   # truncates inside a transaction, then rolls back
+DB_RESET_CONFIRM=ERASE_ALL_DATA npm run db:reset-demo
+```
+
+`db:reset-demo` preserves `_prisma_migrations`, backs up every public table under `backups/` (gitignored) before touching anything, and refuses to erase non-demo users or courses unless `DB_RESET_ALLOW_REAL_USERS=yes` is set.
 
 ## 🧪 Testing
 
@@ -124,26 +141,29 @@ npm run test:e2e    # Playwright end-to-end
 ```bash
 docker-compose up -d
 docker-compose exec app npx prisma migrate deploy
-docker-compose exec app npm run seed
+# First run only — never use the demo seed in production:
+docker-compose exec app sh -c 'BOOTSTRAP_ADMIN_EMAIL=info@your-domain.com npm run db:bootstrap-admin'
 ```
 
 App will be at [http://localhost:3000](http://localhost:3000).
 
 ## 🚢 Production Deployment
 
-### Option A: Vercel (Recommended)
+### Option A: Railway (Recommended)
+
+The repo ships a Dockerfile, `railway.json`, and a separate email-worker
+service, so Railway is the single supported production path:
 
 1. Push your repo to GitHub
-2. Import to [Vercel](https://vercel.com)
-3. Add environment variables in the Vercel dashboard
-4. Provision a managed Postgres:
-   - [Supabase](https://supabase.com) (free tier works)
-   - [Neon](https://neon.tech) (serverless Postgres)
-   - [Railway](https://railway.app)
-5. Update `DATABASE_URL` in Vercel
-6. Deploy — Vercel auto-builds on push to `main`
+2. Provision PostgreSQL ([Railway](https://railway.app) plugin or [Neon](https://neon.tech))
+3. Railway → New Project → Deploy from GitHub repo (uses `railway.json`)
+4. Add the environment variables from `PRODUCTION_CHECKLIST.md`
+5. Add a second service for the email worker using `railway.worker.json`
+6. Point your domain at the web service
 
-The included `.github/workflows/deploy.yml` automates Vercel deployments.
+Migrations run automatically as Railway's pre-deploy command
+(`prisma migrate deploy`); health checks hit `/api/health`, which verifies the
+database. Full guide: [`DEPLOY.md`](./DEPLOY.md).
 
 ### Option B: Self-Hosted with Docker
 
@@ -154,7 +174,8 @@ cd <your-repo>
 cp .env.example .env  # fill in production values
 docker-compose -f docker-compose.yml up -d
 docker-compose exec app npx prisma migrate deploy
-docker-compose exec app npm run seed
+# First run only — never use the demo seed in production:
+docker-compose exec app sh -c 'BOOTSTRAP_ADMIN_EMAIL=info@your-domain.com npm run db:bootstrap-admin'
 ```
 
 Use a reverse proxy (Caddy / Nginx / Traefik) to enable HTTPS.
@@ -183,6 +204,8 @@ Before going to production:
 - [ ] Generate a strong `JWT_SECRET` (≥ 32 random bytes)
 - [ ] Set `NODE_ENV=production`
 - [ ] Enable HTTPS / HSTS
+- [ ] Never run `db:seed` in production; create the first admin with `db:bootstrap-admin`
+- [ ] Take a pre-launch backup and verify a restore
 - [ ] Set up database backups
 - [ ] Configure `SENTRY_DSN` for error monitoring
 - [ ] Verify email domain in Resend

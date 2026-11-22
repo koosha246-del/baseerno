@@ -100,12 +100,21 @@ export function SiteFooter() {
         {/* نوار پایانی */}
         <div className="flex flex-col items-center justify-between gap-3 border-t border-white/10 py-6 text-sm text-blue-100/70 sm:flex-row">
           <p>© آموزشگاه زبان بصیر — تمامی حقوق محفوظ است.</p>
-          <Link
-            href="#top"
-            className="rounded-lg px-2 py-1 font-semibold transition-colors hover:text-white"
-          >
-            بازگشت به بالا
-          </Link>
+          <div className="flex items-center gap-4">
+            {/* نقشه سایت — دسترسی خزنده‌ها و کاربران به کل ساختار */}
+            <a
+              href="/sitemap.xml"
+              className="rounded-lg px-2 py-1 font-semibold transition-colors hover:text-white"
+            >
+              نقشه سایت
+            </a>
+            <Link
+              href="#top"
+              className="rounded-lg px-2 py-1 font-semibold transition-colors hover:text-white"
+            >
+              بازگشت به بالا
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

@@ -11,6 +11,7 @@ import { CourseForm } from "./CourseForm";
 import { LessonForm } from "./LessonForm";
 import { SectionManager } from "./SectionForm";
 import { QuizBuilder } from "./QuizBuilder";
+import { QuizReviewPanel, type QuizReviewItem } from "./QuizReviewPanel";
 
 interface LessonRow {
   id: string;
@@ -82,6 +83,39 @@ export default async function ContentPage() {
   );
   const sectionsByCourse = groupBy(allSections, (s) => s.courseId);
 
+  // Attempts whose written answers await grading (teachers: own courses).
+  const pendingReviews = await repository.listPendingReviewAttempts(
+    isAdmin ? undefined : user.id,
+  );
+  const reviewItems: QuizReviewItem[] = pendingReviews.map((attempt) => {
+    const questions = attempt.quiz.questions;
+    const answers = Array.isArray(attempt.answers)
+      ? (attempt.answers as Array<number | string>)
+      : [];
+    return {
+      attemptId: attempt.id,
+      quizId: attempt.quiz.id,
+      quizTitle: attempt.quiz.title,
+      lessonTitle: attempt.quiz.lesson.title,
+      studentName: attempt.user.name,
+      submittedAt: attempt.submittedAt ? attempt.submittedAt.toISOString() : null,
+      provisionalScore: attempt.score,
+      questions: questions
+        .map((q, index) => ({ q, index }))
+        .filter(({ q }) => q.type === "short_answer")
+        .map(({ q, index }) => {
+          const answer = answers[index];
+          return {
+            id: q.id,
+            text: q.text,
+            points: q.points,
+            answer: typeof answer === "string" ? answer : "",
+            reference: q.correctText ?? null,
+          };
+        }),
+    };
+  });
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
@@ -95,6 +129,8 @@ export default async function ContentPage() {
         </div>
         <CourseForm />
       </div>
+
+      <QuizReviewPanel items={reviewItems} />
 
       {courses.length === 0 ? (
         <EmptyState

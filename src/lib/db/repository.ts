@@ -20,6 +20,8 @@ import * as announcements from "./domains/announcements.repo";
 import * as schedule from "./domains/schedule.repo";
 import * as sections from "./domains/sections.repo";
 import * as quiz from "./domains/quiz.repo";
+import * as reportCards from "./domains/report-cards.repo";
+import * as studentReports from "./domains/student-reports.repo";
 
 export const repository = {
   /* Users / Password Resets */
@@ -54,6 +56,10 @@ export const repository = {
   ...sections,
   /* Lesson quizzes + attempts */
   ...quiz,
+  /* Shareable report cards + aggregated grade data */
+  ...reportCards,
+  /* Teacher-authored termly progress reports */
+  ...studentReports,
 };
 
 /** Repository type — shape of the merged domain object. */

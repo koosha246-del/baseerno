@@ -84,6 +84,9 @@ jobs:
         run: npx prisma migrate deploy
 
       - name: Seed published courses
+        # The seed is destructive by design; the drill uses a throwaway DB.
+        env:
+          ALLOW_DESTRUCTIVE_SEED: "yes"
         run: npm run db:seed
 
       - name: Verify dedicated index (exact + Persian typo tolerance)

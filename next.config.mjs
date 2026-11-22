@@ -43,19 +43,6 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react", "framer-motion"],
   },
-  // Permanent redirects for the editorial slugs that lived in the retired
-  // static course catalog. With Postgres as the single source of truth, the
-  // detail page resolves slug-or-id; these keep old links / search hits (and
-  // the e2e specs) landing on the canonical seeded course instead of 404.
-  // Destination MUST be a real seeded row: the "english-zero" slug never
-  // existed in the DB (every seeded course has slug:null and resolves by id,
-  // e.g. c_fundamentals), so pointing here produced a 301 → dead route.
-  async redirects() {
-    return [
-      { source: "/courses/fundamentals", destination: "/courses/c_fundamentals", permanent: true },
-      { source: "/courses/storytelling", destination: "/courses/c_fundamentals", permanent: true },
-    ];
-  },
   async headers() {
     return [
       {

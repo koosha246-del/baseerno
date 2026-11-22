@@ -122,6 +122,13 @@ export function Footer() {
             </Link>
           </nav>
           <p dir="ltr" className="sm:text-right">
+            <a
+              href="/sitemap.xml"
+              className="font-semibold transition-colors hover:text-blue-700"
+            >
+              نقشه سایت
+            </a>
+            {" · "}
             {site.brandEn}
           </p>
         </div>

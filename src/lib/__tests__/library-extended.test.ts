@@ -21,7 +21,7 @@ describe("libraryBooks", () => {
     for (const book of libraryBooks) {
       // cover can be a local path (/images/book-*.webp) or Cloudinary ID (library/*)
       expect(book.cover.length).toBeGreaterThan(0);
-      expect(book.file).toMatch(/^\//);
+      expect(book.localCover).toMatch(/^\//);
     }
   });
 

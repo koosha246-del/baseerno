@@ -21,6 +21,8 @@
     "db:migrate:reset": "prisma migrate reset",
     "db:studio": "prisma studio",
     "db:seed": "prisma db seed",
+    "db:bootstrap-admin": "tsx scripts/bootstrap-admin.ts",
+    "db:reset-demo": "tsx scripts/reset-demo-data.ts",
     "seed:fts": "npx tsx prisma/seed-fts.ts",
     "seed:search": "npx tsx prisma/seed-meilisearch.ts",
     "search:up": "docker compose up -d meilisearch",

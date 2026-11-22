@@ -25,7 +25,7 @@ const lines = Object.entries(secrets)
   .map(([k, v]) => `${k}=${v}`)
   .join("\n");
 
-console.log("\n🔐 Copy these into your provider (Railway/Vercel → Variables):\n");
+console.log("\n🔐 Copy these into Railway → Variables:\n");
 console.log(lines);
 console.log(
   "\n⚠️  Treat these like passwords. Rotate by setting *_OLD variants,\n   not by silently replacing.",

@@ -18,6 +18,12 @@ import { incr } from "@/lib/metrics";
 import { env } from "@/lib/env";
 import { parseIdentifier } from "@/lib/auth/identifiers";
 import {
+  checkLoginLock,
+  clearLoginFailures,
+  loginGuardKey,
+  recordLoginFailure,
+} from "@/lib/auth/login-guard";
+import {
   findDemoAccount,
   findDemoAccountByLoginIdentifier,
   demoAccountToSafeUser,
@@ -53,6 +59,8 @@ export interface LoginError {
   ok: false;
   error: string;
   status: number;
+  /** Set on 429 — seconds until another attempt is allowed. */
+  retryAfter?: number;
 }
 
 export interface LoginTwoFactorRequired {
@@ -98,6 +106,26 @@ async function resolveIdentifier(input: LoginInput): Promise<{
 }
 
 export async function loginUser(input: LoginInput): Promise<LoginResponse> {
+  // Per-account brute-force guard (B-09). Checked before any DB work so a
+  // locked account cannot even burn a bcrypt compare.
+  const guardKey = loginGuardKey(input);
+  const lock = checkLoginLock(guardKey);
+  if (lock.locked) {
+    await publish({
+      type: "user:login-failed",
+      userId: null,
+      identifierKind: "unknown",
+      reason: "password",
+      locked: true,
+    });
+    return {
+      ok: false,
+      error: "تعداد تلاش‌های ناموفق زیاد است. کمی بعد دوباره تلاش کنید.",
+      status: 429,
+      retryAfter: lock.retryAfter,
+    };
+  }
+
   let resolved: Awaited<ReturnType<typeof resolveIdentifier>>;
   try {
     resolved = await resolveIdentifier(input);
@@ -139,6 +167,7 @@ export async function loginUser(input: LoginInput): Promise<LoginResponse> {
         const demoBuf = Buffer.from(demo.password, "utf8");
         const passwordMatch = inputBuf.length === demoBuf.length && timingSafeEqual(inputBuf, demoBuf);
         if (passwordMatch) {
+          clearLoginFailures(guardKey);
           const safeUser = demoAccountToSafeUser(demo);
           await setSession(safeUser);
           await publish({ type: "user:login", userId: demo.id, email: demo.email });
@@ -157,12 +186,28 @@ export async function loginUser(input: LoginInput): Promise<LoginResponse> {
     incr("auth:failed");
     // Burn the same bcrypt time as the real wrong-password path below.
     await verifyPassword(input.password, DUMMY_PASSWORD_HASH);
+    const gate = recordLoginFailure(guardKey);
+    await publish({
+      type: "user:login-failed",
+      userId: null,
+      identifierKind: resolved.id?.kind ?? "unknown",
+      reason: "unknown",
+      locked: gate.locked,
+    });
     return { ok: false, error: "نام کاربری یا رمز عبور اشتباه است.", status: 401 };
   }
 
   const ok = await verifyPassword(input.password, user.passwordHash);
   if (!ok) {
     incr("auth:failed");
+    const gate = recordLoginFailure(guardKey);
+    await publish({
+      type: "user:login-failed",
+      userId: user.id,
+      identifierKind: resolved.id?.kind ?? "unknown",
+      reason: "password",
+      locked: gate.locked,
+    });
     return { ok: false, error: "نام کاربری یا رمز عبور اشتباه است.", status: 401 };
   }
 
@@ -181,9 +226,20 @@ export async function loginUser(input: LoginInput): Promise<LoginResponse> {
     }
     if (!verifyCode(twoFactorSecret, input.twoFactorCode)) {
       incr("auth:failed");
+      const gate = recordLoginFailure(guardKey);
+      await publish({
+        type: "user:login-failed",
+        userId: user.id,
+        identifierKind: resolved.id?.kind ?? "unknown",
+        reason: "2fa",
+        locked: gate.locked,
+      });
       return { ok: false, error: "کد تأیید دومرحله‌ای اشتباه است.", status: 401 };
     }
   }
+
+  // Successful authentication clears the failure budget.
+  clearLoginFailures(guardKey);
 
   // Set session cookie
   await setSession(user);
@@ -216,5 +272,11 @@ export function buildUseCaseResponse(result: LoginResponse): NextResponse {
       { status: 403 },
     );
   }
-  return NextResponse.json({ error: result.error }, { status: result.status });
+  return NextResponse.json(
+    { error: result.error, ...(result.retryAfter ? { retryAfter: result.retryAfter } : {}) },
+    {
+      status: result.status,
+      ...(result.retryAfter ? { headers: { "Retry-After": String(result.retryAfter) } } : {}),
+    },
+  );
 }

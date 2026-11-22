@@ -1,8 +1,8 @@
 /**
- * Library catalog — taught books available for paid download.
+ * Library catalog — the coursebooks taught at the institute.
  *
- * Image URLs use `cldImage()` to serve from Cloudinary when configured,
- * falling back to local paths for development.
+ * The site does not distribute book files; the catalog is informational and
+ * directs visitors to the front desk for printed copies.
  */
 
 import { cldImage } from "./image";
@@ -16,7 +16,7 @@ export interface Book {
   description: string;
   price: number; // Tomans
   cover: string; // Cloudinary public ID (e.g. "library/milestones-a")
-  file: string; // public path to the actual downloadable file
+  localCover: string; // public fallback used when Cloudinary is not configured
   pages?: number;
 }
 
@@ -31,7 +31,7 @@ export const libraryBooks: Book[] = [
       "کتاب پایه مجموعه Milestones برای شروع یادگیری زبان انگلیسی. شامل تمرین‌ها و تکالیف تعاملی برای تثبیت مفاهیم پایه.",
     price: 250_000,
     cover: "library/milestones-a",
-    file: "/library/milestones-a.jpg",
+    localCover: "/library/milestones-a.jpg",
     pages: 120,
   },
   {
@@ -44,7 +44,7 @@ export const libraryBooks: Book[] = [
       "کتاب اول مجموعه Genius در سطح A1. شامل Student Book، کتابخوان (Readers) و کتاب تمرین برای یادگیری جامع زبان.",
     price: 280_000,
     cover: "library/genius-1",
-    file: "/library/genius-1.jpg",
+    localCover: "/library/genius-1.jpg",
     pages: 152,
   },
   {
@@ -57,7 +57,7 @@ export const libraryBooks: Book[] = [
       "کتاب اول مجموعه Ace it! برای تقویت مهارت‌های چهارگانه زبان انگلیسی با رویکرد عملی و کاربردی.",
     price: 260_000,
     cover: "library/ace-it-1",
-    file: "/library/ace-it-1.jpg",
+    localCover: "/library/ace-it-1.jpg",
     pages: 140,
   },
   {
@@ -70,7 +70,7 @@ export const libraryBooks: Book[] = [
       "کتاب دوم مجموعه Smart English با تمرکز بر مکالمه روزمره و واژگان کاربردی در موقعیت‌های واقعی.",
     price: 270_000,
     cover: "library/smart-english-2",
-    file: "/library/smart-english-2.jpg",
+    localCover: "/library/smart-english-2.jpg",
     pages: 148,
   },
   {
@@ -83,7 +83,7 @@ export const libraryBooks: Book[] = [
       "مجموعه جامع Smart plus شامل کتاب درسی، کتابخوان و دفتر تمرین. مناسب زبان‌آموزان سطح متوسط برای تقویت هر چهار مهارت.",
     price: 300_000,
     cover: "library/smart-plus",
-    file: "/library/smart-plus.jpg",
+    localCover: "/library/smart-plus.jpg",
     pages: 180,
   },
 ];
@@ -93,7 +93,7 @@ export function getBookCover(book: Book): string {
   // When Cloudinary is not configured, use the local JPG directly
   // instead of the SVG placeholder path that cldImage() generates.
   if (!process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME) {
-    return book.file;
+    return book.localCover;
   }
   return cldImage(book.cover, { width: 400, height: 600, crop: "fit", quality: 80 });
 }

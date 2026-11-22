@@ -38,12 +38,16 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
+    ".next-buildcheck/types/**/*.ts",
+    ".next-deploycheck/types/**/*.ts",
     ".next-prodcheck/types/**/*.ts",
+    ".next-review/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-buildcheck/types/**/*.ts"
+    ".next-verify/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "_ARCHIVE_OLD_FILES"
   ]
 }

@@ -24,6 +24,11 @@
  * would otherwise trip the burst cap and pollute the window proof.
  */
 
+// This file is a standalone entrypoint (no static imports), so it would be
+// type-checked as a global script and its top-level `mode`/`main` would clash
+// with the other drill scripts. An empty export marks it as a module.
+export {};
+
 const mode = process.argv[2];
 
 async function main(): Promise<void> {

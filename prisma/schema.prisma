@@ -97,6 +97,12 @@ model User {
   // Private notes authored by this teacher, or received by this student.
   authoredNotes    TeacherNote[]   @relation("TeacherNotesAuthor")
   receivedNotes    TeacherNote[]   @relation("NoteTargetStudent")
+  // Public report-card links this user owns or created.
+  reportCardShares ReportCardShare[] @relation("ReportCardShareOwner")
+  createdReportCardShares ReportCardShare[] @relation("ReportCardShareCreator")
+  // Termly progress reports authored by this teacher / received by this student.
+  authoredReports  StudentReport[] @relation("StudentReportsAuthor")
+  receivedReports  StudentReport[] @relation("StudentReportsTarget")
   // Announcements authored by this admin.
   announcements    Announcement[]  @relation("AnnouncementAuthor")
   quizAttempts     QuizAttempt[]
@@ -188,6 +194,8 @@ model Course {
   homework     Homework[]
   scheduleSlots ScheduleSlot[]
   calendarEvents CalendarEvent[]
+  /// Termly progress reports scoped to this course.
+  studentReports StudentReport[]
 
   @@index([mentorId])
   @@index([published])
@@ -242,6 +250,77 @@ model Grade {
   @@index([teacherId])
   @@index([teacherId, gradedAt])
   @@index([enrollmentId])
+  @@index([deletedAt])
+}
+
+// ── Report card sharing (اشتراک‌گذاری کارنامه با والدین/دانش‌آموز) ────
+/// A time-limited, revocable public link to a student's report card.
+/// Mirrors the certificate /verify/[number] pattern: the token is an
+/// unguessable random string, NOT the student id, so a shared URL leaks
+/// no identifiers. Students mint these for themselves; teachers may mint
+/// them for students they are assigned to.
+model ReportCardShare {
+  id        String    @id @default(cuid())
+  /// Random 32-char token embedded in the public URL.
+  token     String    @unique
+  studentId String
+  /// Who created the link (student themselves, or their assigned teacher).
+  createdById String
+  /// Optional label so the student can tell links apart ("برای مادرم").
+  label     String?
+  expiresAt DateTime?
+  revokedAt DateTime?
+  /// Bumped every time a visitor opens the public page — lets the student
+  /// see whether the link has actually been used.
+  viewCount Int       @default(0)
+  lastViewedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  student     User @relation("ReportCardShareOwner", fields: [studentId], references: [id])
+  createdBy   User @relation("ReportCardShareCreator", fields: [createdById], references: [id])
+
+  @@index([studentId, createdAt])
+  @@index([deletedAt])
+}
+
+// ── Termly progress reports (گزارش کار دوره‌ای معلم به دانش‌آموز) ─────
+/// A teacher-authored narrative report for one student over a period.
+/// Unlike TeacherNote (private, never shown to the student), a
+/// StudentReport is explicitly composed FOR the student and only becomes
+/// visible once the teacher sends it (status SENT).
+model StudentReport {
+  id          String    @id @default(cuid())
+  teacherId   String
+  studentId   String
+  /// Optional course scope — null means "across all courses".
+  courseId    String?
+  title       String
+  periodStart DateTime
+  periodEnd   DateTime
+  /// Main narrative body (multi-line).
+  summary     String    @db.Text
+  /// What went well — one bullet per array element.
+  strengths   String[]  @default([])
+  /// What to work on next.
+  focusAreas  String[]  @default([])
+  /// DRAFT = only the teacher sees it. SENT = visible to the student.
+  status      String    @default("DRAFT")
+  sentAt      DateTime?
+  /// Set the first time the student opens the report.
+  seenAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  teacher User   @relation("StudentReportsAuthor", fields: [teacherId], references: [id])
+  student User   @relation("StudentReportsTarget", fields: [studentId], references: [id])
+  course  Course? @relation(fields: [courseId], references: [id])
+
+  @@index([teacherId, createdAt])
+  @@index([studentId, status, createdAt])
+  @@index([courseId])
   @@index([deletedAt])
 }
 
@@ -438,6 +517,9 @@ model Question {
   type         String   @default("multiple_choice")
   options      String[] @default([])
   correctIndex Int      @default(0)
+  /// Accepted answer for short_answer questions. Separate alternatives with
+  /// "|". Empty/null marks a legacy question that is not auto-graded.
+  correctText  String?
   points       Int      @default(1)
   sortOrder    Int      @default(0)
   createdAt    DateTime @default(now())
@@ -458,15 +540,32 @@ model QuizAttempt {
   /// Score as percent 0..100.
   score     Int
   passed    Boolean  @default(false)
-  /// Chosen option index per question, in question sortOrder.
+    /// Chosen option index (number) or written answer (string) per question,
+  /// in question sortOrder. -1 = choice question left unanswered.
   answers   Json
-  createdAt DateTime @default(now())
+  /// "AUTO" (no manual questions) | "PENDING_REVIEW" (short answers await
+  /// the teacher) | "REVIEWED" (manual points applied, final score stored).
+  reviewStatus String  @default("AUTO")
+  /// Manual points awarded per short-answer question id:
+  /// { "<questionId>": <points> }. Null until the teacher reviews.
+  manualPoints Json?
+  reviewedAt   DateTime?
+  /// Teacher/admin who completed the manual review.
+  reviewedById String?
+  /// When the attempt clock started — written by the server so the time
+  /// limit survives a client refresh (the countdown used to restart).
+  startedAt   DateTime  @default(now())
+  /// When the answers were graded. Null while an attempt is still open.
+  submittedAt DateTime?
+  createdAt DateTime  @default(now())
 
   quiz Quiz @relation(fields: [quizId], references: [id])
   user User @relation(fields: [userId], references: [id])
 
   @@index([quizId, userId, createdAt])
   @@index([userId])
+  @@index([quizId, userId, submittedAt])
+  @@index([reviewStatus, submittedAt])
 }
 
 /// Per-lesson completion record for a student — the source of truth for
