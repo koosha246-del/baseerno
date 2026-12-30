@@ -15,14 +15,15 @@ export function Academy() {
   return (
     <section
       id="about"
-      className="relative overflow-hidden bg-white py-20 sm:py-24 lg:py-32"
+      className="relative overflow-hidden bg-sand-50 py-20 sm:py-24 lg:py-28"
     >
       <div className="container-x">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
           {/* تصویر واقعی ساختمان */}
           <Reveal className="relative lg:col-span-7">
             <figure className="relative">
-              <div className="overflow-hidden rounded-3xl border border-ink-900/10 bg-sand-100 shadow-soft">
+              <div className="absolute -right-4 -top-4 -z-10 hidden h-28 w-28 rounded-3xl bg-sun-400/70 lg:block" aria-hidden="true" />
+              <div className="overflow-hidden rounded-3xl border border-ink-900/10 bg-sand-100 shadow-book">
                 <Image
                   src="/images/building.webp"
                   alt={`نمای ساختمان ${site.brand}`}
@@ -74,11 +75,6 @@ export function Academy() {
                 </a>
               </figcaption>
             </figure>
-            {/* کارت زرد کوچک برای عمق */}
-            <div
-              className="absolute -left-3 -top-3 -z-10 hidden h-28 w-28 rounded-2xl bg-sun-400 lg:block"
-              aria-hidden="true"
-            />
           </Reveal>
 
           {/* بلاک متن */}
@@ -95,7 +91,7 @@ export function Academy() {
             />
 
             <Reveal delay={100} className="mt-8">
-              <dl className="divide-y divide-ink-900/10 rounded-2xl border border-ink-900/10 bg-sand-50">
+              <dl className="divide-y divide-ink-900/10 rounded-3xl border border-ink-900/10 bg-white shadow-sm">
                 {facts.map((f) => (
                   <div
                     key={f.label}

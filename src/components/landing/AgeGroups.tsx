@@ -1,4 +1,3 @@
-import { REGISTER_HREF } from "@/lib/landing-data";
 import Link from "next/link";
 import { Reveal } from "./Reveal";
 import { SectionHeading } from "./SectionHeading";
@@ -30,7 +29,7 @@ const groups = [
 
 export function AgeGroups() {
   return (
-    <section id="courses" className="bg-white py-20 sm:py-24 lg:py-32">
+    <section id="courses" className="bg-white py-20 sm:py-24 lg:py-28">
       <div className="container-x">
         <SectionHeading
           align="center"

@@ -5,14 +5,11 @@ import { cn } from "@/lib/utils";
 import { Reveal } from "./Reveal";
 import { SectionHeading } from "./SectionHeading";
 
-const tilts = ["lg:-rotate-2", "lg:rotate-1", "lg:-rotate-1", "lg:rotate-2", "lg:-rotate-1"];
-const offsets = ["lg:mt-0", "lg:mt-10", "lg:mt-3", "lg:mt-12", "lg:mt-5"];
-
 export function Books() {
   return (
     <section
       id="books"
-      className="relative overflow-hidden bg-white py-20 sm:py-24 lg:py-32"
+      className="relative overflow-hidden bg-white py-20 sm:py-24 lg:py-28"
     >
       <div className="container-x">
         <SectionHeading
@@ -22,11 +19,11 @@ export function Books() {
           lead="مسیر یادگیری با منابع آموزشی مشخص و متناسب با سطح زبان طراحی شده است."
         />
 
-        {/* Desktop / Tablet: گالری با چینش زنده */}
+        {/* Desktop / Tablet: گالری یک‌دست */}
         <ul className="mt-14 hidden gap-5 sm:grid sm:grid-cols-3 lg:grid-cols-5 lg:gap-6">
           {books.map((b, i) => (
-            <Reveal as="li" key={b.id} delay={i * 70} className={cn(offsets[i])}>
-              <BookCard book={b} className={tilts[i]} />
+            <Reveal as="li" key={b.id} delay={i * 70}>
+              <BookCard book={b} />
             </Reveal>
           ))}
         </ul>
@@ -54,16 +51,15 @@ export function Books() {
   );
 }
 
-function BookCard({ book, className }: { book: Book; className?: string }) {
+function BookCard({ book }: { book: Book }) {
   return (
     <article
       className={cn(
-        "group relative h-full rounded-2xl border border-ink-900/10 bg-white p-3 transition-[transform,box-shadow,border-color] duration-300 ease-out",
-        "hover:-translate-y-1.5 hover:border-ink-900/15 hover:shadow-book lg:hover:rotate-0 lg:focus-within:rotate-0",
-        className,
+        "group relative h-full overflow-hidden rounded-3xl border border-ink-900/10 bg-white p-3 transition-[transform,box-shadow,border-color] duration-300 ease-out",
+        "hover:-translate-y-1.5 hover:border-ink-900/15 hover:shadow-book",
       )}
     >
-      <div className="relative overflow-hidden rounded-xl bg-sand-100">
+      <div className="relative overflow-hidden rounded-2xl bg-sand-100">
         <Image
           src={book.image}
           alt={`جلد کتاب ${book.title} — ${book.format}`}

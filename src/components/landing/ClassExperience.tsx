@@ -63,11 +63,15 @@ export function ClassExperience() {
   return (
     <section
       id="experience"
-      className="relative overflow-hidden bg-navy-950 py-20 text-white sm:py-24 lg:py-32"
+      className="relative overflow-hidden bg-navy-950 py-20 text-white sm:py-24 lg:py-28"
     >
-      {/* خطوط راهنمای ظریف مثل دفتر مشق */}
+      {/* هاله‌ی نور ملایم */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:repeating-linear-gradient(0deg,transparent,transparent_39px,#fff_39px,#fff_40px)]"
+        className="pointer-events-none absolute -top-32 right-1/4 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute bottom-0 -left-24 h-80 w-80 rounded-full bg-sun-400/10 blur-3xl"
         aria-hidden="true"
       />
 
@@ -94,7 +98,7 @@ export function ClassExperience() {
                 as="li"
                 key={s.en}
                 delay={i * 80}
-                className={`group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition-colors duration-300 hover:bg-white/[0.07] sm:p-7 ${s.span}`}
+                className={`group relative overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] p-6 transition-colors duration-300 hover:bg-white/[0.07] sm:p-7 ${s.span}`}
               >
                 <div className="flex items-baseline justify-between gap-4">
                   <span
@@ -123,7 +127,7 @@ export function ClassExperience() {
             {gallery.map((g) => (
               <li
                 key={g.src}
-                className="group relative overflow-hidden rounded-2xl border border-white/10"
+                className="group relative overflow-hidden rounded-3xl border border-white/10"
               >
                 <Image
                   src={g.src}

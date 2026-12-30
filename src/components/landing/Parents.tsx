@@ -28,7 +28,7 @@ const points = [
 
 export function Parents() {
   return (
-    <section id="parents" className="relative bg-sand-50 py-20 sm:py-24 lg:py-32">
+    <section id="parents" className="relative bg-sand-50 py-20 sm:py-24 lg:py-28">
       <div className="container-x">
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-5">
@@ -83,12 +83,12 @@ export function Parents() {
                   as="li"
                   key={p.title}
                   delay={i * 70}
-                  className={`rounded-2xl border border-ink-900/10 bg-white p-6 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-blue-500/30 ${
+                  className={`rounded-3xl border border-ink-900/10 bg-white p-6 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-blue-500/30 ${
                     i === points.length - 1 ? "sm:col-span-2" : ""
                   }`}
                 >
                   <div className="flex items-start gap-4">
-                    <span className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700">
+                    <span className="mt-1 grid size-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700">
                       <svg
                         viewBox="0 0 20 20"
                         className="h-4 w-4"
