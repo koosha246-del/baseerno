@@ -5,6 +5,8 @@
  * ─────────────────────────────────────────────────────────────
  */
 
+import { curriculumCount, curriculumOrder } from "./curriculum";
+
 export const site = {
   brand: "آموزشگاه زبان بصیر",
   brandEn: "Basir Language Academy",
@@ -12,8 +14,8 @@ export const site = {
   tagline: "آموزش زبان انگلیسی برای کودکان و نوجوانان",
   city: "همدان",
   /** شماره روی تابلو — پیش از انتشار تأیید شود */
-  phone: "09367765484",
-  phoneDisplay: "۰۹۳۶ ۷۷۶ ۵۴۸۴",
+  phone: "09307725484",
+  phoneDisplay: "۰۹۳۰ ۷۷۲ ۵۴۸۴",
   instagram: "basir.language.academy",
   instagramUrl: "https://instagram.com/basir.language.academy",
 } as const;
@@ -37,8 +39,8 @@ export const nav = [
  * نه ادعاهای بازاریابی. اعداد با CountUp در بخش «چرا بصیر» نمایش داده می‌شوند.
  */
 export const stats = [
-  { value: 5, label: "مرحله در مسیر یادگیری" },
-  { value: 5, label: "منبع آموزشی استاندارد" },
+  { value: curriculumCount, label: "مرحله در مسیر یادگیری" },
+  { value: curriculumCount, label: "کتاب استاندارد آموزشی" },
   { value: 2, label: "گروه سنی؛ کودکان و نوجوانان" },
 ] as const;
 
@@ -57,7 +59,7 @@ export const landingFaqs = [
   {
     question: "چه کتاب‌هایی تدریس می‌شوند؟",
     answer:
-      "منابع آموزشی شامل مجموعه‌های Milestones، Smart English، Smart Plus، ACE it! و Genius هستند. کتاب هر زبان‌آموز بر اساس مرحله‌ای که در آن قرار دارد انتخاب می‌شود.",
+      `کتاب هر زبان‌آموز بر اساس سطح او انتخاب می‌شود؛ مسیر آموزشی از ${curriculumOrder} می‌گذرد.`,
   },
   {
     question: "مسیر یادگیری چگونه است؟",
@@ -126,7 +128,7 @@ export const faqPageCategories: { title: string; items: FaqEntry[] }[] = [
     items: [
       {
         q: "چه کتاب‌هایی تدریس می‌شود؟",
-        a: "منابع آموزشی شامل مجموعه‌های Milestones، Smart English، Smart Plus، ACE it! و Genius هستند. مشخصات هر کتاب در صفحه کتابخانه آمده است و کتاب هر زبان‌آموز بر اساس مرحله‌ای که در آن قرار دارد انتخاب می‌شود.",
+        a: `وابسته به سطح هر زبان‌آموز؛ مسیر آموزشی از ${curriculumOrder} می‌گذرد و کتاب هر قدم از قبل مشخص است.`,
         value: "book-1",
       },
       {

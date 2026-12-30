@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, LogIn, GraduationCap, MessageSquareText, KeyRound, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,7 +29,6 @@ type Tab = "password" | "sms";
 const RESEND_SECONDS = 30;
 
 export default function LoginPage() {
-  const router = useRouter();
   const [tab, setTab] = useState<Tab>("password");
 
   // ── password tab ────────────────────────────────────────────────
@@ -63,11 +61,14 @@ export default function LoginPage() {
     };
   }, [cooldown]);
 
+  // Full page load (not a client-side RSC navigation): the RSC stream from
+  // the server can close before the page payload arrives on the hosting
+  // platform, which left users on the global error page after login.
   const goto = useCallback(() => {
-    router.push(
+    window.location.assign(
       safeCallbackUrl(new URLSearchParams(window.location.search).get("callbackUrl")),
     );
-  }, [router]);
+  }, []);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();

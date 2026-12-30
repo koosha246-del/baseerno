@@ -95,7 +95,7 @@ export async function invalidateCache(
   if (tags && tags.length > 0) {
     const { revalidateTag } = await import("next/cache");
     for (const tag of tags) {
-      revalidateTag(tag);
+      revalidateTag(tag, "max");
     }
   }
 }

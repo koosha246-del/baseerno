@@ -35,6 +35,7 @@ next-env.d.ts
 .idea
 
 /src/generated/prisma
+/src/generated/prisma-workerd
 
 # local tools / caches (not part of the app)
 mimo.exe
@@ -71,6 +72,9 @@ ZCodeProject/
 
 # freebuff internal
 /.freebuff/
+/.freebuff-sites.json
+/freebuff.wrangler.jsonc
+/freebuff.open-next.config.ts
 
 # Freebuff lockfile
 *.db
@@ -94,3 +98,6 @@ ZCodeProject/
 bfix.log
 buildfinal3.log
 sfix.log
+/freebuff-sites-build/
+/.open-next/
+/.wrangler/

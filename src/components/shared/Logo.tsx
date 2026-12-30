@@ -29,7 +29,11 @@ export function Logo({ className, showSub = true, compact = false }: LogoProps) 
         width={compact ? 36 : 44}
         height={compact ? 36 : 44}
         priority
-        className="h-auto w-auto object-contain transition-transform duration-slow ease-luxury group-hover:scale-105"
+        unoptimized
+        className={cn(
+          "shrink-0 object-contain transition-transform duration-slow ease-luxury group-hover:scale-105",
+          compact ? "h-9 w-9" : "h-11 w-11"
+        )}
       />
       <span className="flex flex-col leading-none">
         <span className="font-display text-lg font-extrabold tracking-tight text-fg-primary">

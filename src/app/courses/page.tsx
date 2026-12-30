@@ -1,23 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BookOpen, GraduationCap, Sparkles } from "lucide-react";
 import { Container } from "@/components/shared/Container";
 import { ScrollReveal } from "@/components/shared/ScrollReveal";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { GradientText } from "@/components/shared/GradientText";
-import { PopularCoursesCatalog } from "@/features/courses/components/PopularCoursesCatalog";
-import { courseCategories, accentClasses } from "@/features/courses/constants";
-import { mapDbCourse } from "@/features/courses/courseMapper";
-import {
-  BookOpen,
-  GraduationCap,
-  Sparkles,
-} from "lucide-react";
+import { curriculum, curriculumOrder } from "@/lib/curriculum";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
-  title: "همه دوره‌ها",
-  description:
-    "فهرست دوره‌های منتشرشده آموزشگاه زبان بصیر با امکان جست‌وجو و فیلتر بر اساس مهارت.",
+  title: "دوره‌ها",
+  description: `دوره‌های آموزشگاه زبان بصیر بر اساس کتاب‌های ${curriculumOrder} — انتخاب کتاب بر اساس سطح زبان‌آموز.`,
   alternates: {
     canonical: "/courses",
   },
@@ -26,83 +19,77 @@ export const metadata: Metadata = {
     locale: siteConfig.locale,
     url: `${siteConfig.url}/courses`,
     siteName: siteConfig.name,
-    title: "همه دوره‌های زبان انگلیسی | آموزشگاه زبان بصیر",
-    description:
-      "فهرست دوره‌های منتشرشده آموزشگاه زبان بصیر با امکان جست‌وجو و فیلتر بر اساس مهارت.",
+    title: "دوره‌های زبان انگلیسی | آموزشگاه زبان بصیر",
+    description: `مسیر آموزشی آموزشگاه زبان بصیر از ${curriculumOrder} می‌گذرد؛ کتاب هر زبان‌آموز بر اساس سطح او انتخاب می‌شود.`,
   },
   twitter: {
     card: "summary_large_image",
-    title: "همه دوره‌های زبان انگلیسی | آموزشگاه زبان بصیر",
-    description:
-      "فهرست دوره‌های منتشرشده آموزشگاه زبان بصیر با امکان جست‌وجو و فیلتر بر اساس مهارت.",
+    title: "دوره‌های زبان انگلیسی | آموزشگاه زبان بصیر",
+    description: `مسیر آموزشی آموزشگاه زبان بصیر از ${curriculumOrder} می‌گذرد؛ کتاب هر زبان‌آموز بر اساس سطح او انتخاب می‌شود.`,
   },
 };
 
-/**
- * ISR: revalidate at most every 5 minutes. Course rows come from the
- * Redis data cache (`getOrSet`, key `courses:published`, TTL 300s,
- * tagged `courses`) with an `unstable_cache` fallback, and are busted
- * immediately on mutations via `invalidateCache`.
- */
-export const revalidate = 300;
-
-export default async function CoursesPage() {
-  // The query module is imported dynamically INSIDE the try/catch so a
-  // module-eval throw (e.g. missing DATABASE_URL in prisma-client.ts)
-  // can't blank this page — same resilience as the homepage.
-  let courseList: ReturnType<typeof mapDbCourse>[] = [];
-  try {
-    const { getCachedPublishedCourses } = await import("@/lib/db/queries");
-    const dbCourses = await getCachedPublishedCourses();
-    courseList = dbCourses.map(mapDbCourse);
-  } catch {
-    // DB not reachable — show empty state gracefully.
-  }
-
+export default function CoursesPage() {
   return (
     <main id="main-content" className="bg-background pb-20 pt-[calc(var(--header-h)+2rem)]">
       <Container width="page">
         {/* Hero */}
-        <section className="public-page-hero mb-16 text-right">
+        <section className="public-page-hero mb-14 text-right">
           <span className="mb-4 inline-flex items-center gap-2 rounded-pill bg-kid-sky-100 px-4 py-1.5 text-sm font-bold text-kid-sky-600">
             <GraduationCap className="size-4" />
-            همه دوره‌ها
+            دوره‌ها
           </span>
           <h1 className="font-display text-3xl font-extrabold tracking-tight text-fg-primary sm:text-5xl">
-            هر مهارتی که نیاز داری، <GradientText>اینجاست</GradientText>
+            مسیر کتاب‌های <GradientText>آموزشگاه</GradientText>
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-loose text-fg-secondary">
-            دوره‌های منتشرشده را بر اساس مهارت و سطح مرور کن و با جست‌وجو
-            مسیر مناسب خودت را پیدا کن.
+            کتاب هر زبان‌آموز بر اساس نتیجه‌ی تعیین سطح انتخاب می‌شود؛ مسیر
+            آموزشی از {curriculumOrder} پیش می‌رود.
           </p>
         </section>
 
-        {/* Courses Grid */}
+        {/* Curriculum steps */}
         <section>
           <ScrollReveal>
             <SectionHeading
-              eyebrow="دوره‌های زبان انگلیسی"
+              eyebrow="قدم‌های مسیر"
               title={
                 <>
-                  <GradientText>همه دوره‌ها</GradientText> در یک نگاه
+                  <GradientText>پنج قدم</GradientText> تا سطح بالاتر
                 </>
               }
-              description="گرامر، واژگان، شنیدن، خواندن، نوشتن و آیلتس — با فیلتر و جستجو سریع پیدا کن."
+              description="هر قدم با یک کتاب مشخص گره خورده است؛ وابسته به سطح هر زبان‌آموز، مسیر از همان قدمی شروع می‌شود که مناسب اوست."
             />
           </ScrollReveal>
 
-          <ScrollReveal delay={0.1}>
-            <div className="mt-10">
-              {/* Catalog (not the bare client) so the Google site-search
-                  deep-link /courses?q=… advertised in the SearchAction
-                  JSON-LD actually seeds the search box. */}
-              <PopularCoursesCatalog
-                courses={courseList}
-                categories={courseCategories}
-                accentClasses={accentClasses}
-              />
-            </div>
-          </ScrollReveal>
+          <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {curriculum.map((step) => (
+              <li key={step.id}>
+                <article className="flex h-full flex-col rounded-2xl border border-navy/10 bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
+                  <div className="flex items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="grid size-10 shrink-0 place-items-center rounded-full bg-brand/10 text-base font-black text-brand"
+                    >
+                      {step.stepFa}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-ink-soft">{step.stepLabel}</p>
+                      <h2 dir="ltr" className="truncate text-lg font-extrabold text-navy">
+                        {step.title}
+                      </h2>
+                    </div>
+                  </div>
+
+                  <span className="mt-4 inline-flex w-fit rounded-full bg-sun/20 px-2.5 py-1 text-[11px] font-extrabold text-[#9a6a00]">
+                    {step.level}
+                  </span>
+
+                  <p className="mt-3 text-sm leading-7 text-ink-soft">{step.description}</p>
+                </article>
+              </li>
+            ))}
+          </ol>
         </section>
 
         {/* CTA */}
@@ -113,10 +100,11 @@ export default async function CoursesPage() {
               انتخاب آگاهانه
             </span>
             <h2 className="font-display text-2xl font-extrabold text-fg-primary sm:text-3xl">
-              هنوز مطمئن نیستی؟
+              نمی‌دانی از کدام کتاب شروع کنی؟
             </h2>
             <p className="mx-auto mt-3 max-w-md text-base leading-loose text-fg-secondary">
-              جزئیات دوره‌ها را بخوان، مهارت موردنظرت را پیدا کن و بعد تصمیم بگیر.
+              تعیین سطح می‌کنیم و مشخص می‌شود فرزند شما دقیقا از کدام قدم باید
+              شروع کند.
             </p>
             <div className="mt-6">
               <Link

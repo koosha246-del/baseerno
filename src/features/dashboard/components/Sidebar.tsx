@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   PanelLeftClose,
   PanelLeftOpen,
@@ -21,7 +20,6 @@ interface SidebarProps {
 
 export function Sidebar({ role, userName, collapsed = false, onToggle }: SidebarProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const items = getSidebarForRole(role as Role);
 
   async function handleLogout() {
@@ -31,7 +29,7 @@ export function Sidebar({ role, userName, collapsed = false, onToggle }: Sidebar
       // Network failure — still leave the UI; the cookie/session check
       // on the next page load is the source of truth.
     }
-    router.push("/login");
+    window.location.assign("/login");
   }
 
   return (
@@ -67,7 +65,9 @@ export function Sidebar({ role, userName, collapsed = false, onToggle }: Sidebar
               (item.href !== "/dashboard" && pathname.startsWith(item.href));
             return (
               <li key={item.id + item.label}>
-                <Link
+                {/* Plain anchor: dashboard links use a full page load so a
+                    cut-off client navigation stream cannot break the page. */}
+                <a
                   href={item.href}
                   className={cn(
                     "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200",
@@ -79,7 +79,7 @@ export function Sidebar({ role, userName, collapsed = false, onToggle }: Sidebar
                 >
                   <Icon className="size-5 shrink-0" />
                   {!collapsed ? <span className="truncate">{item.label}</span> : null}
-                </Link>
+                </a>
               </li>
             );
           })}

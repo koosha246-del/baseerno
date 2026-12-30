@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, UserPlus, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,11 +9,11 @@ import { siteConfig } from "@/config/site";
 type ApiError = { error: string };
 
 export default function RegisterPage() {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
+  const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -32,7 +31,8 @@ export default function RegisterPage() {
         res = await fetch("/api/auth/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, email, password }),
+          // consent صریح فرستاده می‌شود تا سمت سرور هم بررسی و ثبت شود.
+          body: JSON.stringify({ name, email, password, consent }),
           signal: controller.signal,
         });
       } finally {
@@ -53,7 +53,8 @@ export default function RegisterPage() {
         return;
       }
 
-      router.push("/dashboard");
+      // Full page load avoids a client-side RSC navigation after signup.
+      window.location.assign("/dashboard");
     } catch (err) {
       setError(
         err instanceof DOMException && err.name === "AbortError"
@@ -150,12 +151,35 @@ export default function RegisterPage() {
             </div>
           </div>
 
+          <div className="mb-6 flex items-start gap-2.5">
+            <input
+              id="register-consent"
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+              className="mt-1 size-4 shrink-0 cursor-pointer accent-brand"
+            />
+            <label
+              htmlFor="register-consent"
+              className="text-xs font-normal leading-6 text-fg-secondary"
+            >
+              <Link href="/terms" className="font-bold text-accent hover:underline">
+                شرایط و قوانین
+              </Link>{" "}
+              و{" "}
+              <Link href="/privacy" className="font-bold text-accent hover:underline">
+                سیاست حریم خصوصی
+              </Link>{" "}
+              را خوانده‌ام و می‌پذیرم.
+            </label>
+          </div>
+
           <Button
             type="submit"
             variant="brand"
             size="lg"
             className="w-full shadow-glow"
-            disabled={loading}
+            disabled={loading || !consent}
           >
             {loading ? (
               "در حال ثبت‌نام..."

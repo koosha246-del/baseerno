@@ -12,7 +12,7 @@ export const siteConfig = {
   shortName: "بصیر",
   tagline: "آموزش زبان انگلیسی برای کودکان و نوجوانان",
   description:
-    "آموزشگاه زبان بصیر — آموزش حضوری زبان انگلیسی برای کودکان و نوجوانان؛ از تعیین سطح تا مسیر قدم‌به‌قدم با کتاب‌های استاندارد تدریس‌شده (ACE it!، Smart English، Smart Plus، Milestones، Genius).",
+    "آموزشگاه زبان بصیر — آموزش حضوری زبان انگلیسی برای کودکان و نوجوانان؛ از تعیین سطح تا مسیر قدم‌به‌قدم با کتاب‌های استاندارد تدریس‌شده (Milestones A، Smart English 2، Smart Plus، ACE it! 1 و Genius 1).",
   url: "https://baseerno.ir",
   locale: "fa_IR",
   lang: "fa",
@@ -21,8 +21,8 @@ export const siteConfig = {
   contact: {
     email: "info@baseerno.ir",
     /** شماره روی تابلوی آموزشگاه — از داده‌های لندینگ (landing-data.ts) */
-    phone: "۰۹۳۶ ۷۷۶ ۵۴۸۴",
-    phoneHref: "+989367765484",
+    phone: "۰۹۳۰ ۷۷۲ ۵۴۸۴",
+    phoneHref: "+989307725484",
     /** آدرس دقیق عمداً خالی است تا زمانی که آموزشگاه تأییدش کند */
     address: "",
   },

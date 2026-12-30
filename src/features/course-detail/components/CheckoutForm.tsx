@@ -127,8 +127,8 @@ export function CheckoutForm({ course }: CheckoutFormProps) {
     "w-full rounded-xl border border-app-border bg-surface px-4 py-3 text-sm text-fg-primary transition-colors duration-base ease-luxury placeholder:text-fg-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20";
 
   const paymentMethods = [
-    { id: "zarinpal", label: "درگاه زرین‌پال", icon: CreditCard },
-    { id: "saman", label: "بانک سامان", icon: Landmark },
+    { id: "zarinpal", label: "درگاه پرداخت اینترنتی", icon: CreditCard },
+    { id: "saman", label: "کارت بانکی (شتاب)", icon: Landmark },
     { id: "wallet", label: "کیف پول", icon: Wallet },
   ] as const;
 

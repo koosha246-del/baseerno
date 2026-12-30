@@ -14,10 +14,10 @@
  * replica may lag a few seconds, so never use it for user-owned data that
  * was just written (use the primary there).
  */
-import { PrismaClient } from "@/generated/prisma/client";
+import type { PrismaClient } from "@/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { env } from "@/lib/env";
-import { prisma, extendWithSoftDelete } from "./prisma-client";
+import { prisma, extendWithSoftDelete, PrismaClientCtor } from "./prisma-client";
 import { withUtcSession } from "./conn";
 
 let cachedReplica: PrismaClient | null | undefined;
@@ -34,7 +34,7 @@ export function getReplicaClient(): PrismaClient | null {
     // Apply the same soft-delete extension as the primary so reads on the
     // replica behave identically (deletedAt: null filtering).
     cachedReplica = extendWithSoftDelete(
-      new PrismaClient({ adapter }) as PrismaClient,
+      new PrismaClientCtor({ adapter }) as PrismaClient,
     );
   } catch (error) {
     console.warn("[replica] Failed to create replica client — falling back to primary.", error);

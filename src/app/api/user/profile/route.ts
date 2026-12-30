@@ -47,8 +47,8 @@ async function updateProfileHandler(req: Request) {
     return NextResponse.json({ error: "کاربر یافت نشد." }, { status: 404 });
   }
 
-  revalidateTag(CACHE_TAGS.users);
-  revalidateTag(CACHE_TAGS.user(user.id));
+  revalidateTag(CACHE_TAGS.users, "max");
+  revalidateTag(CACHE_TAGS.user(user.id), "max");
 
   return NextResponse.json({ user: updated });
 }

@@ -37,7 +37,7 @@ export const messages = {
         eyebrow: "کتاب‌های آموزشی",
         title: "با کتاب‌های استاندارد دنیا یاد بگیر",
         description:
-          "مجموعه Milestones، Genius، Ace it!‌، Smart English و Smart plus از انتشارات Setayesh — کتاب‌های استاندارد آموزش زبان انگلیسی.",
+          "Milestones، Smart، Round Up، Connect، Interchange و Top Notch — کتاب‌های استاندارد آموزش زبان انگلیسی، به ترتیب قدم‌های مسیر.",
       },
       courses: {
         eyebrow: "دوره‌های زبان انگلیسی",
@@ -56,7 +56,7 @@ export const messages = {
         reasons: {
           books: {
             title: "کتاب‌های استاندارد جهانی",
-            desc: "از کتاب‌های استاندارد Setayesh (Milestones، Genius، Ace it!‌، Smart English، Smart plus) استفاده می‌کنیم — منابع معتبر آموزش زبان انگلیسی.",
+            desc: "از کتاب‌های استاندارد Milestones، Smart، Round Up، Connect، Interchange و Top Notch استفاده می‌کنیم — منابع معتبر آموزش زبان انگلیسی.",
           },
           teachers: {
             title: "اساتید متخصص زبان",
@@ -171,7 +171,7 @@ export const messages = {
         eyebrow: "Course Books",
         title: "Learn with the World's Standard Books",
         description:
-          "The Milestones, Genius, Ace it!, Smart English and Smart Plus series from Setayesh publishers — the standard in English language teaching.",
+          "Milestones, Smart, Round Up, Connect, Interchange and Top Notch — standard English course books, in the order of the learning path.",
       },
       courses: {
         eyebrow: "English Courses",
@@ -190,7 +190,7 @@ export const messages = {
         reasons: {
           books: {
             title: "World-Standard Books",
-            desc: "We use Setayesh's standard series (Milestones, Genius, Ace it!, Smart English, Smart Plus) — reputable sources for English language learning.",
+            desc: "We use the standard Milestones, Smart, Round Up, Connect, Interchange and Top Notch series — reputable sources for English language learning.",
           },
           teachers: {
             title: "Specialized Language Instructors",

@@ -185,20 +185,39 @@ export default function ContactPage() {
               </div>
             </div>
 
-            <div className="flex items-start gap-4 rounded-2xl border border-app-border-subtle bg-surface p-5">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-kid-coral-50 text-kid-coral-600">
-                <MapPin className="size-5" />
-              </span>
-              <div className="flex-1">
-                <h3 className="font-bold text-fg-primary">آدرس</h3>
-                <p className="mt-1 text-sm text-fg-secondary">
-                  {siteConfig.contact.address}
-                </p>
-                <p className="mt-1 text-xs text-fg-muted">
-                  مراجعه فقط با هماهنگی قبلی
-                </p>
+            {/* آدرس فقط وقتی نمایش داده می‌شود که آموزشگاه آن را تأیید و در
+                config/site.ts وارد کرده باشد؛ کارت خالی و نیمه‌کاره نباشد. */}
+            {siteConfig.contact.address ? (
+              <div className="flex items-start gap-4 rounded-2xl border border-app-border-subtle bg-surface p-5">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-kid-coral-50 text-kid-coral-600">
+                  <MapPin className="size-5" />
+                </span>
+                <div className="flex-1">
+                  <h3 className="font-bold text-fg-primary">آدرس</h3>
+                  <p className="mt-1 text-sm text-fg-secondary">
+                    {siteConfig.contact.address}
+                  </p>
+                  <p className="mt-1 text-xs text-fg-muted">
+                    مراجعه فقط با هماهنگی قبلی
+                  </p>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="flex items-start gap-4 rounded-2xl border border-app-border-subtle bg-surface p-5">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-kid-coral-50 text-kid-coral-600">
+                  <MapPin className="size-5" />
+                </span>
+                <div className="flex-1">
+                  <h3 className="font-bold text-fg-primary">نشانی</h3>
+                  <p className="mt-1 text-sm text-fg-secondary">
+                    آموزشگاه در همدان است؛ برای هماهنگی حضور، تماس بگیرید.
+                  </p>
+                  <p className="mt-1 text-xs text-fg-muted">
+                    مراجعه فقط با هماهنگی قبلی
+                  </p>
+                </div>
+              </div>
+            )}
 
             {/* Working hours */}
             <div className="rounded-2xl border border-app-border-subtle bg-surface p-5">
@@ -232,20 +251,29 @@ export default function ContactPage() {
                 >
                   <Instagram className="size-5" />
                 </a>
-                <a
-                  href={siteConfig.social.telegram}
-                  aria-label="تلگرام"
-                  className="flex size-10 items-center justify-center rounded-xl bg-kid-sky-50 text-kid-sky-600 transition-transform hover:scale-110"
-                >
-                  <MessageCircle className="size-5" />
-                </a>
-                <a
-                  href={siteConfig.social.youtube}
-                  aria-label="یوتیوب"
-                  className="flex size-10 items-center justify-center rounded-xl bg-kid-coral-50 text-kid-coral-600 transition-transform hover:scale-110"
-                >
-                  <Youtube className="size-5" />
-                </a>
+                {/* فقط کانال‌های واقعی — لینک خالی به همان صفحه برمی‌گشت */}
+                {siteConfig.social.telegram ? (
+                  <a
+                    href={siteConfig.social.telegram}
+                    aria-label="تلگرام"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex size-10 items-center justify-center rounded-xl bg-kid-sky-50 text-kid-sky-600 transition-transform hover:scale-110"
+                  >
+                    <MessageCircle className="size-5" />
+                  </a>
+                ) : null}
+                {siteConfig.social.youtube ? (
+                  <a
+                    href={siteConfig.social.youtube}
+                    aria-label="یوتیوب"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex size-10 items-center justify-center rounded-xl bg-kid-coral-50 text-kid-coral-600 transition-transform hover:scale-110"
+                  >
+                    <Youtube className="size-5" />
+                  </a>
+                ) : null}
               </div>
             </div>
           </div>

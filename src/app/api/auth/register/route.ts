@@ -18,6 +18,14 @@ async function registerHandler(req: Request) {
     return NextResponse.json({ error: "بدنه درخواست نامعتبر است." }, { status: 400 });
   }
 
+  // رضایت به شرایط و حریم خصوصی — اجباری و سمت سرور (نه فقط چک‌باکس UI).
+  if ((body as { consent?: unknown } | null)?.consent !== true) {
+    return NextResponse.json(
+      { error: "تأیید شرایط و قوانین و سیاست حریم خصوصی الزامی است." },
+      { status: 422 },
+    );
+  }
+
   // Validate
   const parsed = registerSchema.safeParse(body);
   if (!parsed.success) {

@@ -46,8 +46,8 @@ export function CookieConsent() {
               ما از کوکی استفاده می‌کنیم
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-fg-secondary">
-              کوکی‌های ضروری برای ورود به حساب همیشه فعال‌اند. آمار بازدید
-              (Google Analytics) فقط در صورت انتخاب «پذیرش همه» فعال می‌شود.{" "}
+              کوکی‌های ضروری برای ورود به حساب همیشه فعال‌اند. ابزار آمار بازدید
+              فقط در صورت انتخاب «پذیرش همه» فعال می‌شود.{" "}
               <Link
                 href="/privacy"
                 className="font-bold text-accent underline-offset-2 hover:underline"

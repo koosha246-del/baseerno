@@ -11,7 +11,19 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/_next/"],
+        // مسیرهای خصوصی/ابزاری نباید ایندکس شوند (داشبورد پشت ورود است،
+        // صفحه‌های ورود و ثبت‌نام و پیش‌نمایش هم محتوای عمومی نیستند).
+        disallow: [
+          "/api/",
+          "/_next/",
+          "/dashboard",
+          "/panel-preview",
+          "/login",
+          "/register",
+          "/forgot-password",
+          "/reset-password",
+          "/verify",
+        ],
       },
     ],
     sitemap: `${siteConfig.url}/sitemap.xml`,

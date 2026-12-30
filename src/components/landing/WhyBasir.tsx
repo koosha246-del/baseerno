@@ -36,7 +36,7 @@ export function WhyBasir() {
   return (
     <section id="why" className="relative bg-white py-20 sm:py-24 lg:py-32">
       <div className="container-x">
-        <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
+        <div className="grid gap-12 lg:grid-cols-12 lg:gap-16 items-start">
           {/* ستون بیانیه */}
           <div className="lg:col-span-5">
             <div className="lg:sticky lg:top-28">
@@ -49,30 +49,30 @@ export function WhyBasir() {
                 }
                 lead="در بصیر، یادگیری زبان یک مسیر است؛ نه چند جلسه‌ی پراکنده. هر زبان‌آموز از سطح خودش شروع می‌کند و قدم‌به‌قدم جلو می‌رود."
               />
-              <Reveal delay={120} className="mt-8 hidden lg:block">
+              <Reveal delay={120} className="mt-8">
                 <PathGlyph />
+              </Reveal>
+
+              {/* نشان‌های قابل‌سنجش — پای نمودار مسیر، نه ادعای بازاریابی */}
+              <Reveal delay={160} className="mt-6">
+                <dl className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                  {stats.map((s) => (
+                    <div
+                      key={s.label}
+                      className="rounded-2xl border border-ink-900/10 bg-sand-50 px-2 py-4 text-center"
+                    >
+                      <dd className="num-fa text-2xl font-black text-blue-600 sm:text-3xl">
+                        <CountUp to={s.value} />
+                      </dd>
+                      <dt className="mt-1.5 text-[12px] font-semibold leading-5 text-ink-600">
+                        {s.label}
+                      </dt>
+                    </div>
+                  ))}
+                </dl>
               </Reveal>
             </div>
           </div>
-
-          {/* نشان‌های قابل‌سنجش — فقط واقعیت‌های ساختاری مسیر، نه ادعای بازاریابی */}
-          <Reveal delay={160} className="mt-10">
-            <dl className="grid grid-cols-3 gap-4">
-              {stats.map((s) => (
-                <div
-                  key={s.label}
-                  className="rounded-2xl border border-ink-900/10 bg-sand-50 px-4 py-5 text-center"
-                >
-                  <dd className="num-fa text-3xl font-black text-blue-600 sm:text-4xl">
-                    <CountUp to={s.value} />
-                  </dd>
-                  <dt className="mt-2 text-[13px] font-semibold leading-6 text-ink-600">
-                    {s.label}
-                  </dt>
-                </div>
-              ))}
-            </dl>
-          </Reveal>
 
           {/* ستون ویژگی‌ها: لیست ادیتوریال با خط عمودی */}
           <div className="lg:col-span-7">

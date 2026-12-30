@@ -108,6 +108,12 @@ export function Footer() {
               reachable on a payment-taking site; /courses and /faq are
               the deepest content pages. */}
           <nav aria-label="لینک‌های حقوقی و صفحه‌ای" className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link href="/about" className="transition-colors hover:text-blue-700">
+              درباره ما
+            </Link>
+            <Link href="/contact" className="transition-colors hover:text-blue-700">
+              تماس با ما
+            </Link>
             <Link href="/courses" className="transition-colors hover:text-blue-700">
               دوره‌ها
             </Link>

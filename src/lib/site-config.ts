@@ -20,10 +20,12 @@ export const siteConfig = {
   /** اطلاعات تماس — مقادیر را با اطلاعات رسمی آموزشگاه به‌روزرسانی کنید */
   contact: {
     /** اینستاگرام آموزشگاه (نوشته‌شده روی تابلوی ساختمان) */
-    instagramHandle: "basir_language.academy",
-    instagramUrl: "https://instagram.com/basir_language.academy",
-    /** شماره تماس — در صورت داشتن شماره رسمی اینجا وارد کنید */
-    phone: "",
+    // هم‌خوان با config/site.ts — قبلاً اینجا آدرس با «_» بود و دو لینک
+    // متفاوت به دو حساب مختلف در سایت تولید می‌شد.
+    instagramHandle: "basir.language.academy",
+    instagramUrl: "https://instagram.com/basir.language.academy",
+    /** شماره تماس رسمی آموزشگاه */
+    phone: "۰۹۳۰ ۷۷۲ ۵۴۸۴",
     /** آدرس — در صورت داشتن آدرس دقیق اینجا وارد کنید */
     address: "",
   },

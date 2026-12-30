@@ -40,6 +40,11 @@ const registrationSchema = z.object({
         .regex(/^09\d{9}$/, "شماره تماس باید با ۰۹ شروع شود و ۱۱ رقم باشد.")
     ),
   note: z.string().trim().max(500, "توضیحات بیش از حد طولانی است.").optional().or(z.literal("")),
+  // رضایت والد/سرپرست باید سمت سرور هم الزامی باشد؛ چک‌باکس کلاینت
+  // به‌تنهایی قابل دور زدن است و رکورد حقوقی محسوب نمی‌شود.
+  consent: z.literal(true, {
+    message: "تأیید شرایط و حریم خصوصی توسط والد یا سرپرست الزامی است.",
+  }),
 });
 
 /** SENSITIVE preset — public lead form, spam-attractive. */
@@ -78,9 +83,11 @@ async function registerHandler(request: Request) {
     // for every admin (bell + notifications page). notifyAdmins never
     // throws, so a notification failure can't fail the signup itself.
     const ageLabel = parsed.data.ageGroup === "kids" ? "کودکان" : "نوجوانان";
+    // مهر زمانی رضایت — برای اینکه سابقهٔ حقوقی درخواست قابل پیگیری باشد.
+    const consentStamp = new Date().toISOString();
     await notifyAdmins(
       "درخواست ثبت‌نام جدید",
-      `${parsed.data.parentName} (والد ${parsed.data.studentName}) — گروه سنی ${ageLabel} — تلفن: ${parsed.data.phone}${parsed.data.note ? ` — یادداشت: ${parsed.data.note}` : ""}`,
+      `${parsed.data.parentName} (والد ${parsed.data.studentName}) — گروه سنی ${ageLabel} — تلفن: ${parsed.data.phone}${parsed.data.note ? ` — یادداشت: ${parsed.data.note}` : ""} — رضایت والد: ثبت شد (${consentStamp})`,
       "/dashboard/notifications",
     );
     // No PII in logs: the admin notification above is the record of the lead.

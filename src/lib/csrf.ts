@@ -27,7 +27,26 @@ function allowedOrigins(): Set<string> {
   const base = new URL(siteConfig.url);
   ALLOWED_HOSTS.add(base.host);
 
+  // Optional deployment host (e.g. a hosting subdomain) when configured.
+  const configured = process.env.NEXT_PUBLIC_SITE_URL;
+  if (configured) {
+    try {
+      ALLOWED_HOSTS.add(new URL(configured).host);
+    } catch { /* ignore malformed value */ }
+  }
+
   return ALLOWED_HOSTS;
+}
+
+/** Hosts accepted for the current request: configured hosts plus the request's own host. */
+function isAllowedHost(host: string, req: Request): boolean {
+  if (allowedOrigins().has(host)) return true;
+  try {
+    if (new URL(req.url).host === host) return true;
+  } catch { /* ignore malformed request URL */ }
+  const forwardedHost = req.headers.get("x-forwarded-host");
+  if (forwardedHost && forwardedHost === host) return true;
+  return false;
 }
 
 /**
@@ -50,13 +69,11 @@ export function isSameOriginRequest(req: Request): boolean {
     } catch { /* fall through to enforce CSRF */ }
   }
 
-  const allowed = allowedOrigins();
-
   // Prefer Origin header.
   if (origin) {
     try {
       const parsedOrigin = new URL(origin);
-      return allowed.has(parsedOrigin.host);
+      return isAllowedHost(parsedOrigin.host, req);
     } catch {
       return false;
     }
@@ -66,7 +83,7 @@ export function isSameOriginRequest(req: Request): boolean {
   if (referer) {
     try {
       const parsedReferer = new URL(referer);
-      return allowed.has(parsedReferer.host);
+      return isAllowedHost(parsedReferer.host, req);
     } catch {
       return false;
     }

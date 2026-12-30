@@ -156,7 +156,7 @@ export function on<E extends AppEvent["type"]>(
 // Lazy-import helpers to avoid circular deps at module load time.
 async function revalidateTag(tag: string) {
   const { revalidateTag: rt } = await import("next/cache");
-  rt(tag);
+  rt(tag, "max");
 }
 
 async function getCACHE_TAGS() {

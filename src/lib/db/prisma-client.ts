@@ -14,8 +14,27 @@
  * The soft-delete extension is exported as `extendWithSoftDelete` so the
  * read-replica client (see ./replica.ts) applies the exact same filtering.
  */
-import { PrismaClient } from "@/generated/prisma/client";
+import { PrismaClient as NodePrismaClient } from "@/generated/prisma/client";
+import { PrismaClient as WorkerdPrismaClient } from "@/generated/prisma-workerd/client";
 import { type Role } from "@/generated/prisma/enums";
+
+/**
+ * Cloudflare Workers cannot compile WebAssembly at runtime, so Prisma's
+ * default (Node) client fails there with "Wasm code generation disallowed by
+ * embedder". The workerd variant imports the query-compiler `.wasm` module
+ * statically (`?module`) and is generated from the `clientWorkerd` generator
+ * in prisma/schema.prisma. Everywhere else (Node dev/build/Railway) keeps the
+ * default client. Both variants share the same schema and types.
+ */
+const isCloudflareWorkers =
+  typeof (globalThis as { WebSocketPair?: unknown }).WebSocketPair !== "undefined";
+
+/** PrismaClient constructor for the current runtime. */
+export const PrismaClientCtor = (
+  isCloudflareWorkers ? WorkerdPrismaClient : NodePrismaClient
+) as typeof NodePrismaClient;
+
+type PrismaClient = NodePrismaClient;
 import { PrismaPg } from "@prisma/adapter-pg";
 import type { SafeUser } from "./types";
 import { env } from "@/lib/env";
@@ -62,7 +81,7 @@ const baseClient =
 export const prismaRaw: PrismaClient =
   baseClient.__prismaBase ??
   (adapter
-    ? new PrismaClient({
+    ? new PrismaClientCtor({
         adapter,
         log:
           env.isDevelopment

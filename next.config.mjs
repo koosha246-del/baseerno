@@ -43,6 +43,27 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react", "framer-motion"],
   },
+  // Prisma's Cloudflare (workerd) runtime loads its query-compiler WASM with
+  // `import("./query_compiler_fast_bg.wasm?module")`. Webpack cannot resolve
+  // the `?module` suffix, so leave that import for the bundler that runs later
+  // in the OpenNext build (OpenNext/esbuild + wrangler bundle `.wasm?module`).
+  webpack(config, { isServer }) {
+    if (isServer) {
+      config.externals = config.externals || [];
+      config.externals.push(({ request, contextInfo }, callback) => {
+        if (request && /\.wasm\?module$/.test(request)) {
+          const issuer = contextInfo?.issuer;
+          const absolute = issuer
+            ? path.resolve(path.dirname(issuer), request)
+            : request;
+          const posixPath = absolute.split(path.sep).join("/");
+          return callback(null, `import ${posixPath}`);
+        }
+        return callback();
+      });
+    }
+    return config;
+  },
   async headers() {
     return [
       {

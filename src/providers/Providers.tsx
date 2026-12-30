@@ -1,6 +1,6 @@
 "use client";
 
-import { ThemeProvider } from "next-themes";
+import { ThemeProvider } from "./ThemeProvider";
 import { type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { LocaleProvider } from "@/lib/i18n";
@@ -20,14 +20,7 @@ const Toaster = dynamic(
  */
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <ThemeProvider
-      attribute="class"
-      defaultTheme="light"
-      enableSystem={false}
-      forcedTheme="light"
-      disableTransitionOnChange
-      storageKey="baseerno-theme"
-    >
+    <ThemeProvider>
       <LocaleProvider>
         {children}
         <Toaster

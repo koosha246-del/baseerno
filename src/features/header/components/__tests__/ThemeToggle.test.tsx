@@ -2,14 +2,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { ThemeToggle } from "../ThemeToggle";
 
-// Mock next-themes — the toggle reads from useTheme() and the real
-// provider depends on the DOM <html> element which jsdom doesn't update
-// in the way next-themes expects.
+// Mock the theme provider hook — the toggle reads from useTheme().
 const setThemeMock = vi.fn();
 let currentTheme: "light" | "dark" | "system" = "light";
 let resolvedTheme: "light" | "dark" = "light";
 
-vi.mock("next-themes", () => ({
+vi.mock("@/providers/ThemeProvider", () => ({
   useTheme: () => ({
     theme: currentTheme,
     resolvedTheme,

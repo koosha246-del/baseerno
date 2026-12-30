@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -53,6 +54,11 @@ const formSchema = z.object({
         .regex(/^09\d{9}$/, "شماره تماس باید با ۰۹ شروع شود و ۱۱ رقم باشد.")
     ),
   note: z.string().trim().max(500, "توضیحات بیش از حد طولانی است.").optional(),
+  // اعلامیهٔ حقوقی در نقطهٔ جمع‌آوری داده — ثبت‌نام زبان‌آموز زیر ۱۸ سال
+  // باید توسط والد یا سرپرست قانونی و با اطلاع از سیاست حریم خصوصی باشد.
+  consent: z
+    .boolean()
+    .refine((v) => v === true, "برای ارسال درخواست، تأیید شرایط و حریم خصوصی لازم است."),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -71,8 +77,6 @@ const ageOptions = [
  */
 export function FinalCta() {
   const [submitted, setSubmitted] = React.useState(false);
-  // نام زبان‌آموز برای پیام موفقیت شخصی‌سازی‌شده («ثبت‌نام علی ...»)
-  const [studentFirstName, setStudentFirstName] = React.useState("");
   const [feedback, setFeedback] = React.useState<{
     kind: "success" | "error";
     message: string;
@@ -86,7 +90,13 @@ export function FinalCta() {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { parentName: "", studentName: "", phone: "", note: "" },
+    defaultValues: {
+      parentName: "",
+      studentName: "",
+      phone: "",
+      note: "",
+      consent: false,
+    },
   });
 
   const selectedGroup = watch("ageGroup");
@@ -116,8 +126,6 @@ export function FinalCta() {
       }
 
       setSubmitted(true);
-      // نام کوچک زبان‌آموز برای پیام موفقیت (اولین واژه، پیش از فاصله)
-      setStudentFirstName((data.studentName ?? values.studentName).trim().split(/\s+/)[0] ?? "");
       setFeedback({
         kind: "success",
         message: "درخواست شما ثبت شد؛ برای هماهنگی تعیین سطح، با شما تماس می‌گیریم.",
@@ -199,9 +207,8 @@ export function FinalCta() {
                   درخواست شما ثبت شد!
                 </h3>
                 <p className="mt-3 max-w-xs text-[15px] leading-8 text-ink-soft">
-                  {studentFirstName
-                    ? `ممنون از اعتمادتان؛ ثبت‌نام ${studentFirstName} انجام شد. به‌زودی برای هماهنگی تعیین سطح با شما تماس می‌گیریم.`
-                    : "ممنون از اعتمادتان. به‌زودی برای هماهنگی تعیین سطح، با شما تماس می‌گیریم."}
+                  ممنون از اعتمادتان. به‌زودی برای هماهنگی تعیین سطح، با شما
+                  تماس می‌گیریم.
                 </p>
                 {/* قدم بعدی — والدین بدانند چه چیزی در انتظارشان است
                     (مطابق پاسخ /faq و ساعات پاسخگویی صفحه تماس) */}
@@ -354,6 +361,42 @@ export function FinalCta() {
                     {errors.note && (
                       <p role="alert" className="mt-1.5 text-xs font-medium text-destructive">
                         {errors.note.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <div className="flex items-start gap-2.5">
+                      <input
+                        id="consent"
+                        type="checkbox"
+                        className="mt-1 size-4 shrink-0 cursor-pointer accent-brand"
+                        aria-invalid={errors.consent ? true : undefined}
+                        aria-describedby={errors.consent ? "consent-error" : undefined}
+                        {...register("consent")}
+                      />
+                      <Label
+                        htmlFor="consent"
+                        className="text-xs font-normal leading-6 text-ink-soft"
+                      >
+                        والد یا سرپرست قانونی زبان‌آموز هستم و{" "}
+                        <Link href="/terms" className="font-bold text-brand underline-offset-2 hover:underline">
+                          شرایط و قوانین
+                        </Link>{" "}
+                        و{" "}
+                        <Link href="/privacy" className="font-bold text-brand underline-offset-2 hover:underline">
+                          سیاست حریم خصوصی
+                        </Link>{" "}
+                        را خوانده‌ام و می‌پذیرم.
+                      </Label>
+                    </div>
+                    {errors.consent && (
+                      <p
+                        id="consent-error"
+                        role="alert"
+                        className="mt-1.5 text-xs font-medium text-destructive"
+                      >
+                        {errors.consent.message}
                       </p>
                     )}
                   </div>

@@ -15,6 +15,15 @@ generator client {
   output   = "../src/generated/prisma"
 }
 
+// Cloudflare Workers build of the same client. Workers cannot compile WASM at
+// runtime, so this variant statically imports the query-compiler `.wasm`
+// module via `?module` (see src/lib/db/prisma-client.ts for the runtime switch).
+generator clientWorkerd {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma-workerd"
+  runtime  = "cloudflare"
+}
+
 datasource db {
   provider = "postgresql"
 }
