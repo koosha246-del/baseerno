@@ -26,7 +26,7 @@ export function LearningJourney() {
   return (
     <section
       id="journey"
-      className="dot-grid relative overflow-hidden bg-blue-50 py-20 sm:py-24 lg:py-32"
+      className="dot-grid relative overflow-hidden bg-blue-50 py-20 sm:py-24 lg:py-28"
     >
       <div className="container-x">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
@@ -47,36 +47,25 @@ export function LearningJourney() {
         </div>
 
         {/* ---------- Desktop: مسیر افقی ---------- */}
-        <div className="relative mt-16 hidden lg:block">
-          {/* خط مسیر (SVG) */}
-          <svg
-            viewBox="0 0 1200 220"
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-x-0 top-[168px] h-[220px] w-full text-blue-600/25"
-            fill="none"
+        <ol className="relative mt-14 hidden lg:grid lg:grid-cols-5 lg:gap-6">
+          {/* خط مسیر */}
+          <div
+            className="absolute inset-x-10 top-5 border-t-2 border-dashed border-blue-600/25"
             aria-hidden="true"
-          >
-            <path
-              d="M1180 40 C 1080 40, 1040 160, 940 160 S 800 40, 700 40 S 560 160, 460 160 S 320 40, 220 40 S 80 160, 20 160"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeDasharray="1 12"
-              strokeLinecap="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-
-          <ol className="relative grid grid-cols-5 gap-6">
-            {books.map((b, i) => {
-              const low = i % 2 === 1; // یکی در میان پایین‌تر
-              return (
-                <Reveal as="li" key={b.id} delay={i * 90} className={low ? "pt-[120px]" : ""}>
-                  <StageCard index={i} book={b} />
-                </Reveal>
-              );
-            })}
-          </ol>
-        </div>
+          />
+          {books.map((b, i) => (
+            <Reveal as="li" key={b.id} delay={i * 90} className="relative">
+              <span
+                className={`relative z-10 grid size-10 place-items-center rounded-full text-sm font-black num-fa ring-4 ring-blue-50 ${dotColors[i]} ${
+                  i === 0 ? "text-ink-900" : "text-white"
+                }`}
+              >
+                {toFa(i + 1)}
+              </span>
+              <StageCard index={i} book={b} className="mt-5" />
+            </Reveal>
+          ))}
+        </ol>
 
         {/* ---------- Mobile / Tablet: مسیر عمودی ---------- */}
         <ol className="relative mt-12 space-y-8 border-r-2 border-dashed border-blue-600/25 pr-6 sm:pr-8 lg:hidden">
@@ -95,15 +84,22 @@ export function LearningJourney() {
   );
 }
 
-type StageCardProps = { index: number; book: (typeof books)[number]; compact?: boolean };
+type StageCardProps = {
+  index: number;
+  book: (typeof books)[number];
+  compact?: boolean;
+  className?: string;
+};
 
-function StageCard({ index, book, compact = false }: StageCardProps) {
+function StageCard({ index, book, compact = false, className = "" }: StageCardProps) {
   return (
-    <article className="group relative h-full rounded-2xl border border-ink-900/10 bg-white p-4 shadow-soft transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-1 hover:border-blue-500/30 hover:shadow-[0_24px_48px_-24px_rgb(11_27_58/0.3)] sm:p-5">
+    <article
+      className={`group relative h-full rounded-3xl border border-ink-900/10 bg-white p-4 shadow-soft transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-1 hover:border-blue-500/30 hover:shadow-[0_24px_48px_-24px_rgb(11_27_58/0.3)] sm:p-5 ${className}`}
+    >
       <div className={compact ? "flex gap-4 sm:gap-5" : ""}>
         {/* جلد کتاب واقعی — لینک به جزئیات کتاب در /library */}
         <div className={compact ? "w-28 shrink-0 sm:w-36" : ""}>
-          <div className="relative overflow-hidden rounded-xl bg-sand-100">
+          <div className="relative overflow-hidden rounded-2xl bg-sand-100">
             <Image
               src={book.image}
               alt={`جلد کتاب ${book.title}`}
@@ -120,7 +116,7 @@ function StageCard({ index, book, compact = false }: StageCardProps) {
           <Link
             href={`/library#${book.libraryId}`}
             aria-label={`جزئیات کتاب ${book.title} در کتابخانه`}
-            className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            className="absolute inset-0 z-10 rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           />
         )}
 
